@@ -30,7 +30,9 @@ LABEL org.opencontainers.image.title="agent-hub" \
       org.opencontainers.image.source="https://github.com/juxhinxhihani/ai-agents" \
       org.opencontainers.image.version="${VERSION}"
 
-RUN groupadd --system --gid 10001 app \
+# pip is not used at runtime (the app runs from the uv venv); removing it drops its vendored deps.
+RUN python -m pip uninstall --yes --quiet pip \
+ && groupadd --system --gid 10001 app \
  && useradd --system --gid 10001 --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
  && mkdir -p /data/storage && chown -R app:app /data
 
