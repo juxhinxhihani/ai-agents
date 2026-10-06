@@ -1,0 +1,129 @@
+name: hub-ci
+
+on:
+  pull_request:
+    paths: ["hub/**", ".github/workflows/hub-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["hub/**", ".github/workflows/hub-ci.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: hub
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.23"
+          enable-cache: true
+          cache-dependency-glob: hub/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.23"
+          enable-cache: true
+          cache-dependency-glob: hub/uv.lock
+      - run: uv sync --locked
+      - name: Unit + integration tests (Testcontainers PostgreSQL)
+        run: uv run pytest --cov --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: coverage
+          path: hub/coverage.xml
+          retention-days: 14
+
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.23"
+          enable-cache: true
+          cache-dependency-glob: hub/uv.lock
+      - run: uv sync --locked
+      - name: bandit
+        run: uv run bandit -q -c pyproject.toml -r agent_hub gunicorn.conf.py
+      - name: pip-audit (locked runtime deps)
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements-txt > /tmp/requirements.txt
+          uv run pip-audit --strict --disable-pip -r /tmp/requirements.txt
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: trivy fs
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: hub
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: hub
+          load: true
+          tags: agent-hub:ci
+          build-args: VERSION=ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: trivy image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: agent-hub:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Compose smoke (migrate + ready)
+        working-directory: hub/deploy
+        run: |
+          mkdir -p "$RUNNER_TEMP/data/storage" "$RUNNER_TEMP/data/postgres"
+          sudo chown -R 10001:10001 "$RUNNER_TEMP/data/storage"
+          printf 'BASE_URL=https://ci.invalid\nSECRET_KEY=%s\nFERNET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -base64 32 | tr '+/' '-_')" > "$RUNNER_TEMP/hub.env"
+          export HUB_ENV_FILE="$RUNNER_TEMP/hub.env" DATA_DIR="$RUNNER_TEMP/data" HUB_IMAGE=agent-hub HUB_TAG=ci \
+                 POSTGRES_PASSWORD="ci-$(openssl rand -hex 8)" HUB_DOMAIN=ci.invalid ACME_EMAIL=ci@invalid.test
+          docker compose -p ci up -d hub scheduler
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-hub-1 2>/dev/null)" = healthy ] && break; sleep 2
+          done
+          docker compose -p ci logs migrate hub | tail -20
+          docker compose -p ci exec -T hub python -c "import urllib.request,json;r=json.load(urllib.request.urlopen('http://127.0.0.1:8000/ready'));print(r);assert r['status']=='ok'"
+          docker compose -p ci down -v
+
+  ci-ok:
+    if: always()
+    needs: [lint, test, security, image]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: '[ "${{ contains(needs.*.result, ''failure'') || contains(needs.*.result, ''cancelled'') }}" = "false" ]'

@@ -1,0 +1,20 @@
+# Plugin intake: existing material to migrate (Phase 8)
+
+Source dir: `~/skills` (folders win over `.skill` zips; differences are reported in Phase 8).
+
+## `fullstack-quality-kit_1.zip` (added 2026-10-07)
+
+A repo kit, not a skill. It is the implementation behind the `fullstack-quality-gate` skill: copy-into-repo files that enforce the gate.
+
+| Kit file | Goes to | Notes |
+|---|---|---|
+| `scripts/precommit-gate.sh` | `plugins/core/templates/quality-kit/scripts/` | Make stack-aware for monorepos: detect `pyproject.toml`, `package.json`, `*.sln` in subfolders, run tools per project dir (today it only checks the repo root, so `hub/` would be skipped). Use `uv run` when `uv.lock` exists. |
+| `scripts/claude-commit-guard.sh` + `.claude/settings.json` hook | core plugin `hooks/hooks.json` (PreToolUse on Bash) | Bug: it only checks that `reports/latest/code-review.md` exists, so a stale review passes forever. Require it to be newer than the last staged change. |
+| `scripts/commit-msg-check.sh` + `.pre-commit-config.yaml` | `templates/quality-kit/` | **Conflict:** kit enforces max 10 words and Conventional Commits `type(scope): ...`. `git-branch-commit-conventions` and `~/.claude/CLAUDE.md` say 10 to 15 ideal, 20 max. Align the hook to the skill (20 max). Hook revs are old (pre-commit-hooks v5.0.0, gitleaks v8.24.2): bump and pin. |
+| `CLAUDE.md` / `AGENTS.md` | merged into core templates (`agent-hub init-repo`) | Keep one source, render both files identically. |
+| `scripts/docs-append.py`, `docs/` templates | `business-tech-docs-word` skill `templates/` + `scripts/` | Change record + Word docs per commit. |
+| `.mcp.json`, `.codex/config.toml` | core `templates/` (opt-in) | Pin `@playwright/mcp`, `@upstash/context7-mcp`, `@postman/postman-mcp-server` versions (no `@latest`, no unpinned `npx -y`). Secrets stay `${VAR}` only. |
+| `scripts/init-repo.sh`, `ensure-playwright-mcp.sh` | replaced by `agent-hub init-repo` + `repo-bootstrap` skill | Keep the screenshot-folder question and `.qualitykit.env`. |
+| `infra/perf-hub/`, `perf/k6/`, `scripts/k6-run.sh`, `.github/workflows/perf.yml` | `k6-perf-hub` skill `templates/` | Shared k6 to Prometheus to Grafana hub. |
+| `skills.txt` + `scripts/install-skills.sh` | **dropped** | Installs third-party skills from GitHub at HEAD (supply chain risk). Vendor reviewed copies at a pinned commit into `plugins/design` instead, if wanted. |
+| `docs/TOOLING.md` | `fullstack-quality-gate/references/tooling.md` | Researched toolbox with sources. |
