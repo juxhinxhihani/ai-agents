@@ -1,0 +1,10 @@
+#!/bin/sh
+# Block direct pushes to main: work on a branch and merge through a PR with green CI.
+# (Server-side branch protection needs GitHub Pro for private personal repos.)
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "${ALLOW_MAIN_PUSH:-}" != "1" ]; then
+    echo "pre-push: direct push to main is blocked. Push a branch and open a PR." >&2
+    exit 1
+  fi
+done
+exit 0
