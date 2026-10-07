@@ -2,7 +2,7 @@ name: plugins-ci
 
 on:
   pull_request:
-    paths: ["plugins/**", "client-template/**", "scripts/check_plugins.py", ".github/workflows/plugins-*.yml"]
+    paths: ["plugins/**", "client-template/**", "scripts/**", ".github/workflows/plugins-*.yml"]
   push:
     branches: [main]
     paths: ["plugins/**", "client-template/**"]
