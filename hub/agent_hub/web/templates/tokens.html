@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, copy_field, confirm_dialog with context %}
+{% block title %}Tokens{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Personal access tokens</h1><p>For CI, servers, the Claude API and the OpenAI API. Prefer <code>agent-hub login</code> on your own machines.</p></div></div>
+{% include "_message.html" %}
+{% if created %}
+<div class="panel stack mb-16" role="alert">
+  <h2 class="mt-0">Copy your new token now</h2>
+  <p class="mt-0">You will not see it again. Store it in a secret manager or CI secret, never in git.</p>
+  {{ copy_field("new-token", created) }}
+</div>
+{% endif %}
+
+<section>
+  <h2 class="mb-16">Your tokens</h2>
+  {% if tokens %}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Name</th><th>Scopes</th><th>Catalogs</th><th>Expires</th><th>Last used</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for t in tokens %}
+      <tr>
+        <td data-label="Name"><strong>{{ t.name }}</strong><div class="muted mono">{{ t.prefix }}…</div></td>
+        <td data-label="Scopes">{% for s in t.scopes %}<code>{{ s }}</code> {% endfor %}</td>
+        <td data-label="Catalogs">{% if t.catalogs is none %}all yours{% else %}{% for c in t.catalogs %}<code>{{ c }}</code> {% endfor %}{% endif %}</td>
+        <td data-label="Expires" class="mono-cell">{% if t.revoked_at %}<span class="badge badge-danger">revoked</span>{% elif t.expires_at < now %}<span class="badge badge-danger">expired</span>{% else %}{{ t.expires_at.strftime("%Y-%m-%d") }}{% endif %}</td>
+        <td data-label="Last used" class="mono-cell">{{ t.last_used_at.strftime("%Y-%m-%d %H:%M") if t.last_used_at else "never" }}{% if t.last_used_ip %}<div class="muted">{{ t.last_used_ip }}</div>{% endif %}</td>
+        <td data-label="Actions" class="actions">
+          {% if not t.revoked_at %}
+          <button class="btn btn-sm btn-danger" type="button" data-dialog-open="revoke-{{ t.id }}">Revoke</button>
+          {{ confirm_dialog("revoke-" ~ t.id, "Revoke " ~ t.name ~ "?", "Anything using this token stops working immediately.", "/tokens/" ~ t.id ~ "/revoke", "Revoke token") }}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel empty"><h3>No tokens yet</h3><p>Create one below for CI or an API integration.</p></div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Create a token</h2>
+  <form method="post" action="/tokens" class="panel stack">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" required maxlength="100" placeholder="e.g. GitHub Actions publish" aria-describedby="name-help"><p class="help" id="name-help">Say where the token is used.</p></div>
+      <div class="field"><label for="days">Expires in (days)</label><input id="days" name="days" type="number" min="1" max="365" value="90" required><p class="help">Default 90, maximum 365.</p></div>
+    </div>
+    <fieldset class="field"><legend>Scopes</legend><div class="checks">
+      {% for scope, description in scopes %}
+      <label class="check"><input type="checkbox" name="scopes" value="{{ scope }}"{% if scope in ("catalog:read", "skills:read") %} checked{% endif %}><span><code>{{ scope }}</code> {{ description }}</span></label>
+      {% endfor %}
+    </div></fieldset>
+    <fieldset class="field"><legend>Catalogs</legend><p class="help">Leave all unchecked to allow every catalog you can read.</p><div class="checks">
+      {% for c in catalogs %}<label class="check"><input type="checkbox" name="catalogs" value="{{ c }}"><span><code>{{ c }}</code></span></label>{% endfor %}
+    </div></fieldset>
+    <div><button class="btn btn-primary" type="submit">{{ icon("key") }}Create token</button></div>
+  </form>
+</section>
+{% endblock %}

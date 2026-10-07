@@ -43,13 +43,17 @@ jobs:
           enable-cache: true
           cache-dependency-glob: hub/uv.lock
       - run: uv sync --locked
-      - name: Unit + integration tests (Testcontainers PostgreSQL)
+      - name: Playwright browser
+        run: uv run playwright install --with-deps chromium
+      - name: Unit, integration, MCP, CLI and browser e2e tests
         run: uv run pytest --cov --cov-report=term-missing --cov-report=xml
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
           name: coverage
-          path: hub/coverage.xml
+          path: |
+            hub/coverage.xml
+            docs/screenshots/
           retention-days: 14
 
   security:
@@ -68,7 +72,7 @@ jobs:
           cache-dependency-glob: hub/uv.lock
       - run: uv sync --locked
       - name: bandit
-        run: uv run bandit -q -c pyproject.toml -r agent_hub gunicorn.conf.py
+        run: uv run bandit -q -c pyproject.toml -r agent_hub cli gunicorn.conf.py
       - name: pip-audit (locked runtime deps)
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > /tmp/requirements.txt

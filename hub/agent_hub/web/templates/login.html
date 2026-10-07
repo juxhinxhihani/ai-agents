@@ -1,0 +1,9 @@
+{% extends "base_center.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<p class="muted">Agent Hub serves your team's plugins, skills and standards to Claude, ChatGPT, Codex and your terminal.</p>
+<a class="btn btn-primary btn-block" href="/auth/github/start?next={{ next | urlencode }}">{{ icon("github-logo") }}Continue with GitHub</a>
+<p class="help mt-16">Access is limited to accounts an administrator has added.</p>
+{% endblock %}

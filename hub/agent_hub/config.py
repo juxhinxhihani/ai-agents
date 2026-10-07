@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -26,7 +27,24 @@ class Settings(BaseSettings):
 
     github_client_id: str = ""
     github_client_secret: SecretStr = SecretStr("")
+    github_base_url: str = "https://github.com"
+    github_api_url: str = "https://api.github.com"
+    # Optional: require membership of this org and map its teams to grants (team sync). Empty = allowlist only.
+    github_org: str = ""
     admin_github_users: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    session_idle_hours: int = 12
+    session_absolute_days: int = 7
+    admin_fresh_hours: int = 12
+
+    # Redirect URI hosts accepted for DCR / CIMD clients (https only). Loopback is always allowed.
+    oauth_redirect_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["claude.ai", "claude.com", "chatgpt.com"]
+    )
+    # CIMD client_id document hosts that may be fetched (https only).
+    oauth_cimd_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["claude.ai", "claude.com", "chatgpt.com"]
+    )
 
     metrics_enabled: bool = True
     otel_exporter_otlp_endpoint: str = ""
@@ -36,7 +54,7 @@ class Settings(BaseSettings):
     def _strip_slash(cls, v: str) -> str:
         return v.rstrip("/")
 
-    @field_validator("admin_github_users", mode="before")
+    @field_validator("admin_github_users", "oauth_redirect_hosts", "oauth_cimd_hosts", mode="before")
     @classmethod
     def _split_users(cls, v: object) -> object:
         if isinstance(v, str):
@@ -46,6 +64,14 @@ class Settings(BaseSettings):
     @property
     def is_prod(self) -> bool:
         return self.env == "prod"
+
+    @property
+    def mcp_resource(self) -> str:
+        return f"{self.base_url}/mcp"
+
+    @property
+    def github_scope(self) -> str:
+        return "read:user read:org" if self.github_org else "read:user"
 
     def check_production_ready(self) -> None:
         """Fail fast on insecure defaults when running in production."""
@@ -58,6 +84,11 @@ class Settings(BaseSettings):
             problems.append("SECRET_KEY must be a random value of at least 32 characters")
         if not self.fernet_key.get_secret_value():
             problems.append("FERNET_KEY is required")
+        else:
+            try:
+                Fernet(self.fernet_key.get_secret_value().encode())
+            except ValueError:
+                problems.append("FERNET_KEY is not a valid Fernet key")
         if problems:
             raise RuntimeError("Invalid production settings: " + "; ".join(problems))
 

@@ -1,0 +1,25 @@
+{% extends "base_center.html" %}
+{% from "_macros.html" import icon, csrf with context %}
+{% block title %}Allow access{% endblock %}
+{% block content %}
+<h1>Allow {{ client.name }} to access Agent Hub?</h1>
+<dl class="kv">
+  <dt>Application</dt><dd>{{ client.name }}{% if client.registered_via == "builtin" %} <span class="badge badge-accent">built in</span>{% endif %}</dd>
+  {% if redirect_host %}<dt>Returns to</dt><dd class="mono">{{ redirect_host }}</dd>{% endif %}
+  {% if user_code %}<dt>Device code</dt><dd class="mono">{{ user_code }}</dd>{% endif %}
+  <dt>Signed in as</dt><dd class="mono">{{ current_user.login if current_user else "" }}</dd>
+</dl>
+<h2 class="h3">It will be able to</h2>
+<ul class="checks" role="list">
+  {% for scope, description in scopes %}
+  <li class="check">{{ icon("check") }}<span>{{ description }} <code class="muted">{{ scope }}</code></span></li>
+  {% endfor %}
+</ul>
+<p class="help mt-16">Catalogs it can read: {% if catalogs %}{% for c in catalogs %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}none yet{% endif %}.</p>
+<form method="post" action="{{ action }}" class="row justify-end mt-16">
+  {{ csrf() }}
+  <input type="hidden" name="pending" value="{{ pending }}">
+  <button class="btn" type="submit" name="decision" value="deny">Deny</button>
+  <button class="btn btn-primary" type="submit" name="decision" value="approve">Approve</button>
+</form>
+{% endblock %}

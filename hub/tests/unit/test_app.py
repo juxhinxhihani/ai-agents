@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
 from agent_hub.config import Settings
@@ -86,7 +87,7 @@ def test_hsts_only_in_production(tmp_path: Path) -> None:
         env="prod",
         base_url="https://hub.example.com",
         secret_key="x" * 48,
-        fernet_key="k" * 44,
+        fernet_key=Fernet.generate_key().decode(),
         database_url="postgresql+asyncpg://nobody:nothing@127.0.0.1:1/none",
         storage_dir=tmp_path,
     )

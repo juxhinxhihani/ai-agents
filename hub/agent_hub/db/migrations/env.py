@@ -9,6 +9,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from agent_hub.config import get_settings
+from agent_hub.db import models  # noqa: F401  (registers tables on Base.metadata)
 from agent_hub.db.base import Base
 
 config = context.config

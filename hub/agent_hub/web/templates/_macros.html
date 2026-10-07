@@ -1,0 +1,28 @@
+{% macro icon(name, label=None) -%}
+<svg class="icon" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}><use href="/static/icons.svg#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro copy_field(id, value, multiline=False) -%}
+<div class="copy-field">
+  {% if multiline %}<pre id="{{ id }}" tabindex="0" aria-label="Code snippet">{{ value }}</pre>{% else %}<code id="{{ id }}" tabindex="0">{{ value }}</code>{% endif %}
+  <button type="button" class="btn btn-sm" data-copy="{{ id }}" aria-label="Copy">{{ icon("copy") }}<span data-copy-label>Copy</span></button>
+</div>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{%- endmacro %}
+
+{% macro confirm_dialog(id, title, body, action, button, fields={}) -%}
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <form method="post" action="{{ action }}" class="stack">
+    {{ csrf() }}
+    {% for k, v in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <h2 id="{{ id }}-title">{{ title }}</h2>
+    <p>{{ body }}</p>
+    {{ caller() if caller else "" }}
+    <div class="row justify-end">
+      <button type="button" class="btn" data-dialog-close>Cancel</button>
+      <button type="submit" class="btn btn-danger-fill">{{ button }}</button>
+    </div>
+  </form>
+</dialog>
+{%- endmacro %}

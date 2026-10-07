@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf with context %}
+{% block title %}Catalogs{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Catalogs</h1><p>Each catalog is a Claude Code marketplace and a set of skills served over MCP.</p></div></div>
+{% include "_message.html" %}
+{% if catalogs %}
+<div class="table-wrap"><table class="stack-mobile">
+  <thead><tr><th>Catalog</th><th>Kind</th><th>Plugins</th><th>Your role</th></tr></thead>
+  <tbody>
+  {% for c in catalogs %}
+    <tr>
+      <td data-label="Catalog"><a href="/catalogs/{{ c.slug }}"><strong>{{ c.display_name }}</strong></a><div class="muted mono">{{ c.slug }}</div></td>
+      <td data-label="Kind"><span class="badge{% if c.kind == 'client' %} badge-accent{% endif %}">{{ c.kind }}</span></td>
+      <td data-label="Plugins" class="num">{{ counts.get(c.slug, 0) }}</td>
+      <td data-label="Your role">{{ principal.grants[c.slug] }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="panel empty"><h3>No catalogs yet</h3><p>An administrator grants access to catalogs.</p></div>
+{% endif %}
+
+{% if principal.is_admin %}
+<section class="section">
+  <h2>Create a catalog</h2>
+  <form method="post" action="/catalogs" class="panel stack">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field"><label for="display_name">Display name</label><input id="display_name" name="display_name" type="text" required maxlength="200"></div>
+      <div class="field"><label for="slug">Slug</label><input id="slug" name="slug" type="text" required pattern="[a-z0-9-]{2,63}" aria-describedby="slug-help"><p class="help" id="slug-help">Lowercase letters, digits and hyphens. Client catalogs get the <code>client-</code> prefix.</p></div>
+      <div class="field"><label for="kind">Kind</label><select id="kind" name="kind"><option value="client">Client (only granted users)</option><option value="standards">Standards (every user)</option></select></div>
+    </div>
+    <div><button class="btn btn-primary" type="submit">Create catalog</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

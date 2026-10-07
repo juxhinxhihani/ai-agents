@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Audit log</h1><p>Sign-ins, token and consent changes, publishes and sampled MCP calls.</p></div></div>
+<form method="get" action="/audit" class="panel row mb-16">
+  <div class="field grow"><label for="action">Action</label>
+    <select id="action" name="action"><option value="">All actions</option>{% for a in actions %}<option value="{{ a }}"{% if a == action %} selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+  </div>
+  <div class="field grow"><label for="actor">User</label><input id="actor" name="actor" type="text" value="{{ actor }}" placeholder="GitHub login"></div>
+  <button class="btn self-end" type="submit">Filter</button>
+</form>
+{% if events %}
+<div class="table-wrap"><table class="stack-mobile">
+  <thead><tr><th>When (UTC)</th><th>Action</th><th>User</th><th>Client</th><th>Target</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for e, login in events %}
+    <tr>
+      <td data-label="When" class="mono-cell">{{ e.at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+      <td data-label="Action"><code>{{ e.action }}</code></td>
+      <td data-label="User">{{ login or "" }}</td>
+      <td data-label="Client" class="mono-cell">{{ (e.actor_client_id or "")[:32] }}</td>
+      <td data-label="Target">{{ e.target_type or "" }} {{ e.target_id or "" }}</td>
+      <td data-label="IP" class="mono-cell">{{ e.ip or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<nav class="row justify-between mt-16" aria-label="Pagination">
+  {% if page > 1 %}<a class="btn btn-sm" href="?action={{ action }}&actor={{ actor }}&page={{ page - 1 }}">Newer</a>{% else %}<span></span>{% endif %}
+  {% if has_next %}<a class="btn btn-sm" href="?action={{ action }}&actor={{ actor }}&page={{ page + 1 }}">Older</a>{% endif %}
+</nav>
+{% else %}
+<div class="panel empty"><h3>No events match</h3><p>Clear the filters to see everything.</p></div>
+{% endif %}
+{% endblock %}

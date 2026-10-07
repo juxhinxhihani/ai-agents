@@ -1,0 +1,18 @@
+{% extends "base_center.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Connect a device{% endblock %}
+{% block content %}
+<h1>Connect a device</h1>
+<p class="muted">Enter the code shown in your terminal.</p>
+<form method="post" action="/device" class="stack">
+  {{ csrf() }}
+  <div class="field">
+    <label for="user_code">Device code</label>
+    <input id="user_code" name="user_code" type="text" class="user-code" inputmode="text" autocomplete="one-time-code"
+           autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" value="{{ user_code }}"
+           {% if error %}aria-invalid="true" aria-describedby="code-error"{% endif %} required>
+    {% if error %}<p class="error-text" id="code-error">{{ error }}</p>{% endif %}
+  </div>
+  <button class="btn btn-primary btn-block" type="submit">Continue</button>
+</form>
+{% endblock %}

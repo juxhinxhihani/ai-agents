@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  {% include "_head.html" %}
+  <title>{% block title %}Agent Hub{% endblock %} · Agent Hub</title>
+</head>
+<body>
+  <main class="center-page" id="main">
+    <div class="card">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">AH</span>Agent Hub</a>
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>
