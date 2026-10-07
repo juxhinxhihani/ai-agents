@@ -1,5 +1,7 @@
-# Production stack on the VPS (/opt/agent-hub). Only Caddy is published.
-# Usage: docker compose --env-file /opt/agent-hub/.env up -d
+# Production stack on the VPS (/opt/agent-hub/deploy). Usage:
+#   docker compose --env-file /opt/agent-hub/.env up -d                 # behind the existing nginx (default)
+#   docker compose --env-file /opt/agent-hub/.env --profile caddy up -d # standalone with Caddy on 80/443
+# The hub listens on 127.0.0.1:${HUB_PORT} only; nginx (or Caddy) terminates TLS in front of it.
 
 name: agent-hub
 
@@ -10,54 +12,35 @@ x-hub-common: &hub-common
     ENV: prod
     DATABASE_URL: postgresql+asyncpg://agent_hub:${POSTGRES_PASSWORD:?}@postgres:5432/agent_hub
     STORAGE_DIR: /data/storage
+    BACKUP_STATUS_FILE: /backups/status.json
+    FORWARDED_ALLOW_IPS: "*"   # only reachable from the local reverse proxy (published on 127.0.0.1)
   read_only: true
   tmpfs:
     - /tmp:size=64m
   security_opt:
     - no-new-privileges:true
   cap_drop: [ALL]
-  networks: [internal]
+  networks: [internal, egress]   # egress: GitHub API, CIMD documents, certificate check
   restart: unless-stopped
   logging: &logging
     driver: json-file
     options: { max-size: "10m", max-file: "5" }
 
 services:
-  caddy:
-    image: caddy:2.11.7-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    environment:
-      HUB_DOMAIN: ${HUB_DOMAIN:?}
-      ACME_EMAIL: ${ACME_EMAIL:?}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${DATA_DIR:-/opt/agent-hub/data}/caddy/data:/data
-      - ${DATA_DIR:-/opt/agent-hub/data}/caddy/config:/config
-    depends_on:
-      hub:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-    networks: [internal, edge]
-    logging: *logging
-
   migrate:
     <<: *hub-common
     command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
     restart: "no"
+    healthcheck:
+      disable: true
     depends_on:
       postgres:
         condition: service_healthy
 
   hub:
     <<: *hub-common
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8100}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -65,8 +48,9 @@ services:
         condition: service_completed_successfully
     volumes:
       - ${DATA_DIR:-/opt/agent-hub/data}/storage:/data/storage
+      - ${DATA_DIR:-/opt/agent-hub/data}/backups:/backups:ro
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).status == 200 else 1)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
       interval: 15s
       timeout: 5s
       start_period: 30s
@@ -78,11 +62,14 @@ services:
   scheduler:
     <<: *hub-common
     command: ["python", "-m", "agent_hub.jobs"]
+    healthcheck:
+      disable: true   # no HTTP server in the scheduler; its job results surface in /ready
     depends_on:
       hub:
         condition: service_healthy
     volumes:
       - ${DATA_DIR:-/opt/agent-hub/data}/storage:/data/storage
+      - ${DATA_DIR:-/opt/agent-hub/data}/backups:/backups:ro
     deploy:
       resources:
         limits: { memory: 256m }
@@ -109,7 +96,47 @@ services:
       resources:
         limits: { memory: 1g }
 
+  backup:
+    image: ${BACKUP_IMAGE:-ghcr.io/juxhinxhihani/agent-hub-backup}:${HUB_TAG:?set HUB_TAG}
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: agent_hub
+      PGDATABASE: agent_hub
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      BACKUP_AGE_PUBLIC_KEY: ${BACKUP_AGE_PUBLIC_KEY:?run init-env.sh first}
+      BACKUP_TARGET: ${BACKUP_TARGET:-}
+      BACKUP_TIME: ${BACKUP_TIME:-02:30}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${DATA_DIR:-/opt/agent-hub/data}/storage:/data/storage:ro
+      - ${DATA_DIR:-/opt/agent-hub/data}/backups:/backups
+      - ${RCLONE_CONFIG_FILE:-/opt/agent-hub/rclone.conf}:/config/rclone/rclone.conf:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal, egress]
+    logging: *logging
+
+  caddy:
+    profiles: ["caddy"]
+    image: caddy:2.11.7-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      HUB_DOMAIN: ${HUB_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DATA_DIR:-/opt/agent-hub/data}/caddy/data:/data
+      - ${DATA_DIR:-/opt/agent-hub/data}/caddy/config:/config
+    depends_on:
+      hub:
+        condition: service_healthy
+    networks: [internal, egress]
+    logging: *logging
+
 networks:
   internal:
     internal: true
-  edge: {}
+  egress: {}

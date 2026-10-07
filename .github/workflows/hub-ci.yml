@@ -2,7 +2,7 @@ name: hub-ci
 
 on:
   pull_request:
-    paths: ["hub/**", ".github/workflows/hub-ci.yml"]
+    paths: ["hub/**", ".github/workflows/hub-ci.yml", ".github/workflows/hub-release.yml"]
   push:
     branches: [main]
     paths: ["hub/**", ".github/workflows/hub-ci.yml"]
@@ -112,20 +112,24 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-      - name: Compose smoke (migrate + ready)
+      - name: Build backup image
+        run: docker build -t agent-hub-backup:ci deploy/backup
+      - name: Compose smoke (migrate, hub, scheduler, backup run, restore test)
         working-directory: hub/deploy
         run: |
-          mkdir -p "$RUNNER_TEMP/data/storage" "$RUNNER_TEMP/data/postgres"
-          sudo chown -R 10001:10001 "$RUNNER_TEMP/data/storage"
+          D="$RUNNER_TEMP/data"; mkdir -p "$D/storage" "$D/postgres" "$D/backups"
+          sudo chown -R 10001:10001 "$D/storage"
+          docker run --rm agent-hub-backup:ci age-keygen > "$RUNNER_TEMP/age.txt" 2>/dev/null
           printf 'BASE_URL=https://ci.invalid\nSECRET_KEY=%s\nFERNET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -base64 32 | tr '+/' '-_')" > "$RUNNER_TEMP/hub.env"
-          export HUB_ENV_FILE="$RUNNER_TEMP/hub.env" DATA_DIR="$RUNNER_TEMP/data" HUB_IMAGE=agent-hub HUB_TAG=ci \
-                 POSTGRES_PASSWORD="ci-$(openssl rand -hex 8)" HUB_DOMAIN=ci.invalid ACME_EMAIL=ci@invalid.test
-          docker compose -p ci up -d hub scheduler
-          for i in $(seq 1 60); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-hub-1 2>/dev/null)" = healthy ] && break; sleep 2
-          done
-          docker compose -p ci logs migrate hub | tail -20
-          docker compose -p ci exec -T hub python -c "import urllib.request,json;r=json.load(urllib.request.urlopen('http://127.0.0.1:8000/ready'));print(r);assert r['status']=='ok'"
+          touch "$RUNNER_TEMP/rclone.conf"
+          export HUB_ENV_FILE="$RUNNER_TEMP/hub.env" DATA_DIR="$D" HUB_IMAGE=agent-hub BACKUP_IMAGE=agent-hub-backup HUB_TAG=ci \
+                 POSTGRES_PASSWORD="ci-$(openssl rand -hex 8)" HUB_DOMAIN=ci.invalid ACME_EMAIL=ci@invalid.test HUB_PORT=18100 \
+                 BACKUP_AGE_PUBLIC_KEY="$(grep 'public key' "$RUNNER_TEMP/age.txt" | awk '{print $4}')" RCLONE_CONFIG_FILE="$RUNNER_TEMP/rclone.conf"
+          docker compose -p ci up -d hub scheduler backup
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:18100/ready && break; sleep 2; done
+          curl -fsS http://127.0.0.1:18100/ready | grep -q '"database":"ok"'
+          docker compose -p ci exec -T backup backup.sh now
+          bash restore-test.sh "$RUNNER_TEMP/age.txt" "$D/backups" agent-hub-backup:ci
           docker compose -p ci down -v
 
   ci-ok:

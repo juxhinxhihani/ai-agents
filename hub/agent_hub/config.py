@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     db_max_overflow: int = 5
 
     storage_dir: Path = Path("./data/storage")
+    backup_status_file: Path = Path("/backups/status.json")
 
     secret_key: SecretStr = SecretStr("dev-insecure-secret-key-change-me")
     fernet_key: SecretStr = SecretStr("")

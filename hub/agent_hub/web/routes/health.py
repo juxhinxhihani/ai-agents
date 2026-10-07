@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from agent_hub.db.session import ping
+from agent_hub.jobs.tasks import degraded_checks
 from agent_hub.logging import get_logger
 
 router = APIRouter(tags=["health"])
@@ -27,4 +28,14 @@ async def ready(request: Request) -> JSONResponse:
     checks["storage"] = "ok" if request.app.state.storage.writable() else "fail"
 
     ok = all(v == "ok" for v in checks.values())
-    return JSONResponse({"status": "ok" if ok else "fail", "checks": checks}, status_code=200 if ok else 503)
+    if not ok:
+        return JSONResponse({"status": "fail", "checks": checks}, status_code=503)
+    try:
+        degraded = await degraded_checks(request.app.state.sessionmaker)
+    except Exception:  # noqa: BLE001 - never fail readiness on the advisory checks
+        degraded = {}
+    # Degraded (stale backup, disk, certificate) stays 200 so containers are not restarted; monitors alert on "degraded".
+    body = {"status": "degraded" if degraded else "ok", "checks": checks}
+    if degraded:
+        body["degraded"] = degraded
+    return JSONResponse(body, status_code=200)

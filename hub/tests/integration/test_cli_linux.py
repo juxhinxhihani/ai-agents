@@ -25,8 +25,8 @@ sh -n /src/installer/install.sh && echo installer-ok
 @pytest.mark.skipif(shutil.which("docker") is None, reason="docker not available")
 @pytest.mark.parametrize("image", ["python:3.9-slim", "python:3.14-slim"])
 def test_cli_on_linux(image: str) -> None:
-    proc = subprocess.run(  # noqa: S603
-        ["docker", "run", "--rm", "-v", f"{HUB}:/src:ro", image, "sh", "-c", SCRIPT],  # noqa: S607
+    proc = subprocess.run(
+        ["docker", "run", "--rm", "-v", f"{HUB}:/src:ro", image, "sh", "-c", SCRIPT],
         capture_output=True,
         text=True,
         timeout=300,
