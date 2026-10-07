@@ -4,6 +4,13 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (skill inbox)
+- Private per-user Inbox of skill drafts (`skill_drafts` table, migration `0002`), never served until promoted.
+- MCP tools `save_skill` and `list_drafts` (new scope `skills:draft`, requested by default for MCP connections): save a skill from any chat on any device.
+- `GET/POST /api/drafts` and CLI commands `agent-hub save`, `agent-hub import` (bulk import of local skills, skipping ones the hub or inbox already has and folders synced from the hub) and `agent-hub export-plugin` (write a plugin's hub version into the git checkout).
+- Web UI: Inbox and draft review pages (every file shown), download, discard, and "Add and publish" into an existing plugin or a new plugin; dashboard notice; nav entry.
+- Clear error when SKILL.md frontmatter is not valid YAML.
+
 ### Added (phase 8)
 - Plugins: core (7 skills, SessionStart standards hook, 3 commands, 2 review agents, CLAUDE.md/AGENTS.md templates, quality kit), stack-dotnet (5 skills, verified API scaffold), stack-react (6 skills, verified Vite scaffold), stack-sqlserver, stack-postgres (4 skills each, sqlfluff configs, reviewers), design (2 skills).
 - Client plugin template with its own CI/release workflow and `scripts/new-client.sh`.

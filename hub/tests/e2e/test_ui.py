@@ -291,3 +291,59 @@ def test_create_catalog_upload_skill_and_audit(
     page.goto(f"{base}/audit")
     expect(page.get_by_role("cell", name="plugin.skill_added")).to_be_visible()
     shot(page, "audit-after-desktop-light")
+
+
+def test_inbox_review_and_promote(hub: tuple[str, FakeGitHub], browser: Browser, db: Db) -> None:
+    base, _ = hub
+    first = new_page(browser)
+    sign_in(first, base)  # before the token, so both belong to the signed-in GitHub user
+    first.context.close()
+    admin_token = pat(db, "admin1", ["catalog:publish", "skills:draft"], admin=True)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    core = plugin_zip("core", skills=("git-branch-commit-conventions",))
+    publish = httpx2.post(
+        f"{base}/api/publish", headers=headers, data={"catalog": "standards"}, files={"file": ("c.zip", core)}
+    )
+    assert publish.status_code == 201
+    for name, description, body in (
+        ("weekly-status-report", "Use when writing the weekly status report", "1. Wins\n2. Risks\n3. Next steps"),
+        ("pr-description", "'Use when opening a pull request: summary, testing, risks'", "## Summary\n## Testing"),
+    ):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr(f"{name}/SKILL.md", f"---\nname: {name}\ndescription: {description}\n---\n{body}\n")
+            zf.writestr(f"{name}/references/example.md", "An example the agent can copy.")
+        saved = httpx2.post(
+            f"{base}/api/drafts",
+            headers=headers,
+            data={"note": "Saved from Claude on my phone"},
+            files={"file": (f"{name}.skill", buf.getvalue())},
+        )
+        assert saved.status_code == 200, saved.text
+
+    for viewport, scheme in (("desktop", "light"), ("mobile", "dark")):
+        page = new_page(browser, viewport, scheme)
+        sign_in(page, base)
+        page.goto(f"{base}/inbox")
+        expect(page.get_by_role("heading", name="Inbox", exact=True)).to_be_visible()
+        check_a11y(page)
+        shot(page, f"inbox-{viewport}-{scheme}")
+        page.get_by_role("link", name="weekly-status-report").click()
+        expect(page.get_by_role("heading", name="weekly-status-report")).to_be_visible()
+        check_a11y(page)
+        shot(page, f"draft-{viewport}-{scheme}")
+        page.context.close()
+
+    page = new_page(browser)
+    sign_in(page, base)
+    page.goto(f"{base}/inbox")
+    page.get_by_label("Select weekly-status-report").check()
+    page.get_by_label("Select pr-description").check()
+    page.get_by_label("Plugin", exact=True).select_option("standards/core")
+    page.get_by_role("button", name="Add and publish").click()
+    expect(page.get_by_role("status")).to_contain_text("Drafts added in a new plugin version")
+    expect(page.locator("#skill-weekly-status-report")).to_be_visible()
+    expect(page.locator("#skill-pr-description")).to_be_visible()
+    shot(page, "plugin-after-inbox-desktop-light")
+    page.goto(f"{base}/inbox")
+    expect(page.get_by_role("heading", name="No drafts")).to_be_visible()

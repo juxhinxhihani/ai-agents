@@ -41,6 +41,7 @@ def skill_file(
         "/",
         "/catalogs",
         "/catalogs/standards",
+        "/inbox",
         "/tokens",
         "/apps",
         "/users",

@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -202,6 +203,29 @@ class Pin(Base):
     plugin_id: Mapped[uuid.UUID] = _fk("plugins.id")
     version: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = _ts(default_now=True)
+
+
+class SkillDraft(Base):
+    """A skill saved to a user's inbox (from a chat, the CLI or the UI). Private to its owner until promoted."""
+
+    __tablename__ = "skill_drafts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "name"),
+        CheckConstraint("source IN ('mcp', 'api', 'ui')", name="source"),
+    )
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    name: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(Text)
+    archive: Mapped[bytes] = mapped_column(LargeBinary)  # canonical .skill zip: <name>/SKILL.md + files
+    sha256: Mapped[str] = mapped_column(String(64))
+    size: Mapped[int] = mapped_column(Integer)
+    file_count: Mapped[int] = mapped_column(Integer)
+    source: Mapped[str] = mapped_column(String(20))
+    client_id: Mapped[str | None] = mapped_column(String(500))
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _ts(default_now=True)
+    updated_at: Mapped[datetime] = _ts(default_now=True)
 
 
 # ---------------------------------------------------------------- OAuth

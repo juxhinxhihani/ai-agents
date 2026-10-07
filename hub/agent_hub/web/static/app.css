@@ -133,6 +133,13 @@ td.actions { text-align: right; white-space: nowrap; }
 .copy-field .btn { border: 0; border-left: 1px solid var(--border); border-radius: 0; }
 pre.code { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px; overflow-x: auto; margin: 0 0 12px; }
 
+/* Inbox file previews */
+.file-list { display: flex; flex-direction: column; gap: 8px; }
+details.file { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
+details.file > summary { cursor: pointer; padding: 8px 12px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+details.file pre.code { margin: 0 12px 12px; max-height: 480px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.file-note { margin: 0 12px 12px; }
+
 /* Tabs (connect guides) */
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
 .tabs a { padding: 8px 12px; color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }

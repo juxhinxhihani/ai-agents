@@ -29,6 +29,7 @@ from agent_hub.db.models import (
     OAuthToken,
     Plugin,
     PluginVersion,
+    SkillDraft,
     User,
 )
 from agent_hub.security import audit
@@ -43,6 +44,13 @@ MESSAGES = {
     "skill-added": (
         "success",
         "Skill added in a new plugin version. Claude Code updates on its next refresh; MCP clients see it now.",
+    ),
+    "draft-saved": ("success", "Draft saved in your inbox. Review it, then add it to a plugin."),
+    "draft-discarded": ("success", "Draft discarded."),
+    "drafts-promoted": (
+        "success",
+        "Drafts added in a new plugin version. Copy it into git with agent-hub export-plugin "
+        "so the next CI release keeps them.",
     ),
     "yanked": ("success", "Version yanked. It no longer appears in the marketplace."),
     "pinned": ("success", "Pin saved."),
@@ -107,6 +115,9 @@ async def dashboard(request: Request, db: DB, user: WebUser, settings: SettingsD
             select(AuditEvent).where(AuditEvent.actor_user_id == user.user_id).order_by(AuditEvent.at.desc()).limit(8)
         )
     ).all()
+    draft_count = await db.scalar(
+        select(func.count()).select_from(SkillDraft).where(SkillDraft.user_id == user.user_id)
+    )
     return render(
         request,
         "dashboard.html",
@@ -117,6 +128,7 @@ async def dashboard(request: Request, db: DB, user: WebUser, settings: SettingsD
             "skill_count": len(skills),
             "expiring": expiring,
             "activity": activity,
+            "draft_count": draft_count or 0,
             "now": datetime.now(UTC),
             "marketplace_url": f"{settings.base_url}/m/standards/marketplace.json",
         },
@@ -291,14 +303,12 @@ async def add_skill(
     cat, plugin = await _plugin_or_404(db, user, slug, name)
     if not authorize(user, Action.PUBLISH, slug).allowed:
         raise HTTPException(403, "publisher role required")
-    versions = list((await db.scalars(select(PluginVersion).where(PluginVersion.plugin_id == plugin.id))).all())
-    current = next((c for c in await service.current_plugins(db, [slug]) if c.plugin.id == plugin.id), None)
-    base = current.version if current else (max(versions, key=lambda v: v.published_at) if versions else None)
+    base, versions = await service.base_version(db, slug, plugin)
     if base is None:
         raise HTTPException(404)
     try:
         skill = skill_upload.read_skill(await file.read(skill_upload.MAX_SKILL_BYTES + 1))
-        new_version = skill_upload.next_version([v.version for v in versions], "patch" if bump == "patch" else "minor")
+        new_version = skill_upload.next_version(versions, "patch" if bump == "patch" else "minor")
         data = skill_upload.with_skill(
             storage_of(request).get(base.storage_key), base.root_prefix, skill, new_version, user.login
         )
