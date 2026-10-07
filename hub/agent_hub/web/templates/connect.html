@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, copy_field with context %}
+{% block title %}Connect{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Connect a client</h1><p>Every client reads the same skills, agents and standards from this hub.</p></div></div>
+<nav class="tabs" aria-label="Clients">
+  {% for key, label in providers %}<a href="/connect/{{ key }}"{% if key == provider %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% set mcp = base ~ "/mcp" %}
+<div class="guide">
+{% if provider == "claude-code" %}
+  <h2>Claude Code (terminal, IDE, desktop)</h2>
+  <ol>
+    <li>Install the CLI (download, read, run is the safe alternative to piping into sh):
+      {% set s1 %}curl -fsSL {{ base }}/install.sh -o install-agent-hub.sh
+less install-agent-hub.sh
+sh install-agent-hub.sh{% endset %}{{ copy_field("cc-1", s1, multiline=True) }}</li>
+    <li>Sign in (opens the browser for a device code) and configure Claude Code:
+      {% set s2 %}agent-hub login
+agent-hub setup-claude{% endset %}{{ copy_field("cc-2", s2, multiline=True) }}</li>
+    <li>Start a new <code>claude</code> session. The <code>core</code> plugin and its skills load; auto-update picks up new versions.</li>
+  </ol>
+  <h3>Manual settings</h3>
+  <p>Equivalent <code>~/.claude/settings.json</code> entries (the CLI merges these without removing your keys):</p>
+  {% set s3 %}{
+  "extraKnownMarketplaces": {
+{%- for c in catalogs %}
+    "agent-hub-{{ c }}": {
+      "source": {"source": "url", "url": "{{ base }}/m/{{ c }}/marketplace.json", "headersHelper": "agent-hub-token"},
+      "autoUpdate": true
+    }{{ "," if not loop.last }}
+{%- endfor %}
+  },
+  "enabledPlugins": {"core@agent-hub-standards": true}
+}{% endset %}{{ copy_field("cc-3", s3, multiline=True) }}
+  <p class="help">Cloud sessions on claude.ai/code do not install marketplace plugins. Add the claude.ai connector instead; cloud sessions use it automatically.</p>
+{% elif provider == "claude-ai" %}
+  <h2>claude.ai (web, desktop, mobile, Claude Code on the web)</h2>
+  <ol>
+    <li>Open <strong>Settings</strong>, then <strong>Connectors</strong>, then <strong>Add custom connector</strong>.</li>
+    <li>Name it <code>Agent Hub</code> and paste the server URL:{{ copy_field("ca-1", mcp) }}</li>
+    <li>Select <strong>Connect</strong>. Sign in with GitHub on this hub and approve the consent screen.</li>
+    <li>In a chat, enable the connector from the tools menu. Ask: <em>"List the skills in Agent Hub"</em>.</li>
+  </ol>
+  <p class="help">The callback <code>https://claude.ai/api/mcp/auth_callback</code> (and the claude.com equivalent) is already allowed.</p>
+{% elif provider == "claude-api" %}
+  <h2>Claude API (Messages API MCP connector)</h2>
+  <ol>
+    <li>Create a <a href="/tokens">personal access token</a> with the <code>mcp</code> scope.</li>
+    <li>Pass the hub as an MCP server (beta header <code>mcp-client-2025-11-20</code>):
+      {% set s1 %}import os
+import anthropic
+
+client = anthropic.Anthropic()
+response = client.beta.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=2048,
+    betas=["mcp-client-2025-11-20"],
+    mcp_servers=[{
+        "type": "url",
+        "url": "{{ mcp }}",
+        "name": "agent-hub",
+        "authorization_token": os.environ["AGENT_HUB_TOKEN"],
+    }],
+    tools=[{"type": "mcp_toolset", "mcp_server_name": "agent-hub"}],
+    messages=[{"role": "user", "content": "List my Agent Hub skills."}],
+)
+print(response.content){% endset %}{{ copy_field("api-1", s1, multiline=True) }}</li>
+    <li>To upload skills to the Claude API Skills endpoint instead, run <code>agent-hub push-claude-skills --catalog standards</code> with your own <code>ANTHROPIC_API_KEY</code>.</li>
+  </ol>
+{% elif provider == "chatgpt" %}
+  <h2>ChatGPT (developer mode connector)</h2>
+  <ol>
+    <li>In ChatGPT open <strong>Settings</strong>, then <strong>Apps and Connectors</strong>, then <strong>Advanced settings</strong>, and turn on <strong>Developer mode</strong>.</li>
+    <li>Choose <strong>Create</strong>, name it <code>Agent Hub</code>, set authentication to <strong>OAuth</strong> and paste:{{ copy_field("gpt-1", mcp) }}</li>
+    <li>Sign in with GitHub on this hub and approve. ChatGPT registers itself automatically (Client ID Metadata Document or dynamic registration).</li>
+    <li>In a chat, add the connector and ask: <em>"Search Agent Hub for commit rules"</em>. Deep research uses the <code>search</code> and <code>fetch</code> tools.</li>
+  </ol>
+{% elif provider == "openai-api" %}
+  <h2>OpenAI API (Responses API, Agents SDK)</h2>
+  <ol>
+    <li>Create a <a href="/tokens">personal access token</a> with the <code>mcp</code> scope.</li>
+    <li>Add the hub as a remote MCP tool:
+      {% set s1 %}import os
+from openai import OpenAI
+
+client = OpenAI()
+response = client.responses.create(
+    model="gpt-5",
+    tools=[{
+        "type": "mcp",
+        "server_label": "agent-hub",
+        "server_url": "{{ mcp }}",
+        "authorization": os.environ["AGENT_HUB_TOKEN"],
+        "require_approval": "never",
+    }],
+    input="List my Agent Hub skills.",
+)
+print(response.output_text){% endset %}{{ copy_field("oai-1", s1, multiline=True) }}</li>
+  </ol>
+{% elif provider == "codex" %}
+  <h2>Codex (CLI, IDE)</h2>
+  <ol>
+    <li>Install the CLI and sign in as for Claude Code, then sync skills into <code>~/.agents/skills</code>:
+      {% set s1 %}agent-hub login
+agent-hub setup-codex{% endset %}{{ copy_field("cx-1", s1, multiline=True) }}</li>
+    <li>Optional: add the MCP server to <code>~/.codex/config.toml</code> (the CLI prints this):
+      {% set s2 %}[mcp_servers.agent-hub]
+url = "{{ mcp }}"
+bearer_token_env_var = "AGENT_HUB_TOKEN"{% endset %}{{ copy_field("cx-2", s2, multiline=True) }}
+      Or sign in with OAuth: <code>codex mcp login agent-hub</code>.</li>
+  </ol>
+{% else %}
+  <h2>Other MCP clients (Cursor, VS Code, MCP Inspector)</h2>
+  <ol>
+    <li>Server URL (Streamable HTTP):{{ copy_field("o-1", mcp) }}</li>
+    <li>Clients with MCP OAuth discover everything from <code>{{ base }}/.well-known/oauth-protected-resource/mcp</code>.</li>
+    <li>Clients without OAuth send a <a href="/tokens">personal access token</a> with the <code>mcp</code> scope as <code>Authorization: Bearer ah_pat_…</code>.</li>
+  </ol>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "client-api-docs": {
+      "type": "http",
+      "url": "https://example.invalid/mcp",
+      "headers": { "Authorization": "Bearer ${CLIENT_API_TOKEN}" }
+    }
+  }
+}

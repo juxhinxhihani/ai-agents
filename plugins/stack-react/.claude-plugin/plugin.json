@@ -1,0 +1,8 @@
+{
+  "name": "stack-react",
+  "version": "1.0.0",
+  "description": "React + TypeScript standards: feature folders, strict TypeScript, forms with react-hook-form + zod, TanStack Query, accessibility, Vitest/Testing Library/MSW/Playwright, design skills and a Vite app scaffold.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["react", "typescript", "vite", "frontend", "design"]
+}

@@ -1,0 +1,10 @@
+<Project>
+  <!-- Central package management: versions live here, projects use <PackageReference Include="X" /> without Version. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Add versions with: dotnet add package <Id> (updates this file), and keep them current with dependabot/renovate. -->
+  </ItemGroup>
+</Project>

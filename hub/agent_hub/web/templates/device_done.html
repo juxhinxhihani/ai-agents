@@ -1,0 +1,11 @@
+{% extends "base_center.html" %}
+{% block title %}Device {{ "connected" if approved else "denied" }}{% endblock %}
+{% block content %}
+{% if approved %}
+<h1>Device connected</h1>
+<p>Your terminal is signing in now. You can close this tab.</p>
+{% else %}
+<h1>Request denied</h1>
+<p>The device was not connected. You can close this tab.</p>
+{% endif %}
+{% endblock %}

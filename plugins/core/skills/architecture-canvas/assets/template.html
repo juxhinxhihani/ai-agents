@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* architecture-canvas engine. Content comes from the CANVAS object injected below; do not edit per system. */
+:root {
+  color-scheme: light;
+  --paper: #f3f4f0; --paper-2: #fbfbf9; --ink: #18202b; --ink-2: #4a5566; --ink-3: #7b8594;
+  --line: #d6dad0; --grid: #dfe2da; --accent: #2d72ea; --accent-soft: #e3ecfc; --zone: #f8f9f5; --zone-alt: #eef0ea;
+  --f-actor: #ffffff; --s-actor: #5b6474; --f-llm: #dce8ff; --s-llm: #3d6fd6; --f-harness: #e3e6ea; --s-harness: #6b7482;
+  --f-proc: #f1f2f3; --s-proc: #9aa2ad; --f-store: #fff0bf; --s-store: #b8931c; --f-bg: #d8f1de; --s-bg: #3f9a5b;
+  --f-svc: #ebe0fb; --s-svc: #7d5bc4; --f-guard: #d3f4e8; --s-guard: #2f977a; --f-risk: #ffdcdc; --s-risk: #cf4b4b;
+  --edge: #8b93a0;
+  --fl0: #2d72ea; --fl1: #d9662b; --fl2: #2f9a5b; --fl3: #8a5bd6; --fl4: #d0487a; --fl5: #1f9aa8; --fl6: #a8811a; --fl7: #5b6474;
+  --v-right: #2f977a; --v-wrong: #cf4b4b; --v-partly: #c2871a; --v-legacy: #7b8594; --v-surprise: #8a5bd6; --v-unknown: #4a5566; --v-answer: #2d72ea;
+  --shadow: 0 1px 2px rgb(24 32 43 / 0.06), 0 6px 18px -10px rgb(24 32 43 / 0.25);
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #12161c; --paper-2: #181d25; --ink: #e8ebef; --ink-2: #a7b0bd; --ink-3: #7d8795;
+    --line: #2b323d; --grid: #222933; --accent: #6d9cf5; --accent-soft: #1b2a45; --zone: #161b23; --zone-alt: #1b212a;
+    --f-actor: #1d242e; --s-actor: #8a93a2; --f-llm: #1c2c4c; --s-llm: #6d9cf5; --f-harness: #252b35; --s-harness: #8b95a4;
+    --f-proc: #1f252e; --s-proc: #6f7886; --f-store: #3a3118; --s-store: #d9b24a; --f-bg: #173524; --s-bg: #5cc27f;
+    --f-svc: #2c2342; --s-svc: #a98ae6; --f-guard: #143a30; --s-guard: #52c7a2; --f-risk: #45211f; --s-risk: #f07b7b;
+    --edge: #6e7887;
+    --fl0: #6d9cf5; --fl1: #f0935a; --fl2: #5cc27f; --fl3: #b094f0; --fl4: #f07ba5; --fl5: #4fc4d1; --fl6: #d9b24a; --fl7: #a7b0bd;
+    --v-right: #52c7a2; --v-wrong: #f07b7b; --v-partly: #d9b24a; --v-legacy: #7d8795; --v-surprise: #b094f0; --v-unknown: #a7b0bd; --v-answer: #6d9cf5;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 22px -12px rgb(0 0 0 / 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12161c; --paper-2: #181d25; --ink: #e8ebef; --ink-2: #a7b0bd; --ink-3: #7d8795;
+  --line: #2b323d; --grid: #222933; --accent: #6d9cf5; --accent-soft: #1b2a45; --zone: #161b23; --zone-alt: #1b212a;
+  --f-actor: #1d242e; --s-actor: #8a93a2; --f-llm: #1c2c4c; --s-llm: #6d9cf5; --f-harness: #252b35; --s-harness: #8b95a4;
+  --f-proc: #1f252e; --s-proc: #6f7886; --f-store: #3a3118; --s-store: #d9b24a; --f-bg: #173524; --s-bg: #5cc27f;
+  --f-svc: #2c2342; --s-svc: #a98ae6; --f-guard: #143a30; --s-guard: #52c7a2; --f-risk: #45211f; --s-risk: #f07b7b;
+  --edge: #6e7887;
+  --fl0: #6d9cf5; --fl1: #f0935a; --fl2: #5cc27f; --fl3: #b094f0; --fl4: #f07ba5; --fl5: #4fc4d1; --fl6: #d9b24a; --fl7: #a7b0bd;
+  --v-right: #52c7a2; --v-wrong: #f07b7b; --v-partly: #d9b24a; --v-legacy: #7d8795; --v-surprise: #b094f0; --v-unknown: #a7b0bd; --v-answer: #6d9cf5;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 22px -12px rgb(0 0 0 / 0.6);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--sans); overflow: hidden; }
+.app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.top { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--paper-2); }
+.id { display: grid; gap: 3px; min-width: 0; margin-right: auto; order: 1; }
+.eyebrow { font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0; }
+h1 { font-size: 17px; line-height: 1.2; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.flows { display: flex; flex-wrap: wrap; gap: 6px; order: 3; flex-basis: 100%; }
+.chip { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--ink-3)); display: inline-block; }
+.chip kbd { margin-left: 2px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tools { display: flex; gap: 6px; align-items: center; order: 2; }
+.btn { font: 500 13px/1 var(--sans); border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 8px; padding: 7px 10px; cursor: pointer; min-width: 32px; }
+.btn:hover, .chip:hover { border-color: var(--ink-3); }
+.btn:disabled { opacity: .4; cursor: default; }
+.search { position: relative; }
+.search input { font: inherit; width: 230px; max-width: 100%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 6px 10px; }
+.search ul { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; width: 380px; max-width: 90vw; max-height: 340px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+.search li button { all: unset; box-sizing: border-box; display: grid; width: 100%; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.search li button:hover, .search li button:focus-visible { background: var(--accent-soft); }
+.search li small { color: var(--ink-3); font-size: 11px; }
+:is(.chip, .btn, .node, .search input, .steps li, .finding, .linkish):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 370px; min-height: 0; }
+@media (max-width: 900px) { .stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 44vh; } aside.panel { border-left: 0; border-top: 1px solid var(--line); } }
+.canvas { position: relative; min-height: 0; overflow: hidden; background-color: var(--paper); background-image: radial-gradient(var(--grid) 1px, transparent 1.3px); }
+svg#svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+svg#svg.dragging { cursor: grabbing; }
+.hud { position: absolute; left: 12px; bottom: 10px; font: 500 11px/1 var(--mono); color: var(--ink-3); background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; pointer-events: none; }
+
+.zone rect { fill: var(--zone); stroke: var(--line); stroke-width: 1.2; }
+.zone.alt rect { fill: var(--zone-alt); }
+.zone.ext rect { stroke-dasharray: 7 5; }
+.zone .ztitle { font: 700 15px/1 var(--sans); fill: var(--ink); }
+.zone .zsub { font: 400 11.5px/1 var(--sans); fill: var(--ink-3); }
+.zone .ztitle, .zone .zsub { paint-order: stroke; stroke: var(--zone); stroke-width: 6px; stroke-linejoin: round; }
+.zone.alt .ztitle, .zone.alt .zsub { stroke: var(--zone-alt); }
+.far .zone .zsub, .far .elab .txt { display: none; }
+
+.node { cursor: pointer; }
+.node rect.box { stroke-width: 1.4; }
+.node:hover rect.box { filter: drop-shadow(0 3px 8px rgb(24 32 43 / .22)); }
+.node.sel rect.box { stroke: var(--accent) !important; stroke-width: 2.6; }
+.node.cur rect.box { stroke: var(--ink) !important; stroke-width: 2.4; }
+.node.flash rect.box { stroke: var(--accent) !important; stroke-width: 3.4; }
+.node .label { font: 600 13.5px/1 var(--sans); fill: var(--ink); }
+.node .sub { font: 400 11px/1 var(--sans); fill: var(--ink-2); }
+.node .sub.mono, .node .ln { font: 400 10.5px/1 var(--mono); fill: var(--ink-2); }
+.node .rule { stroke: var(--ink-3); stroke-opacity: .25; stroke-width: 1; }
+.node .tag { font: 600 9px/1 var(--mono); letter-spacing: .08em; fill: var(--ink-3); }
+.node.legacy rect.box { stroke-dasharray: 5 4; fill-opacity: .45; }
+.node.legacy .label { fill: var(--ink-2); }
+.far .node .sub, .far .node .ln, .far .node .rule, .far .node .tag { display: none; }
+.far .node .label { font-size: 17px; }
+
+.edge path.line { fill: none; stroke: var(--c); stroke-width: 1.6; }
+.edge path.hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
+.edge.link path.line { stroke-width: 1.3; }
+.edge.link path.hit { cursor: default; }
+.edge.async path.line { stroke-dasharray: 6 5; }
+.elab { display: none; pointer-events: none; }
+.elab.link { display: block; }
+.elab .bg { fill: var(--c); }
+.elab .num { font: 700 11.5px/1 var(--sans); fill: #fff; }
+.elab .txt { font: 500 11px/1 var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.elab.link .txt { fill: var(--ink-2); }
+.fb { cursor: pointer; }
+.fb circle { stroke: var(--paper-2); stroke-width: 2; }
+.fb text { font: 700 12px/1 var(--sans); fill: #fff; }
+
+svg:not(.has-flow):not(.has-sel) .edge:not(.link) path.line { opacity: .55; }
+/* a scenario is on: everything it does not touch steps back */
+.has-flow .node:not(.on) { opacity: .22; }
+.has-flow .edge:not(.on) { opacity: .05; pointer-events: none; }
+.has-flow .edge.on path.line { stroke-width: 2.3; }
+.has-flow .edge.cur path.line { stroke-width: 4; }
+.has-flow .elab.link { display: none; }
+.has-flow .elab.on { display: block; }
+.has-flow .elab.cur .bg { stroke: var(--ink); stroke-width: 2; }
+/* a box is selected, no scenario: its neighbours stay, the rest steps back */
+.has-sel:not(.has-flow) .node:not(.sel):not(.adj) { opacity: .28; }
+.has-sel:not(.has-flow) .edge:not(.adj) { opacity: .08; }
+
+aside.panel { border-left: 1px solid var(--line); overflow: auto; padding: 14px; display: grid; gap: 12px; align-content: start; background: var(--paper); }
+.card { background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+.card h2 { font-size: 15px; margin: 0; line-height: 1.3; }
+.card h3 { font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 2px 0 0; }
+.card p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.path { font-family: var(--mono); font-size: 11.5px; color: var(--ink); background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; display: inline-block; max-width: 100%; margin: 1px 4px 1px 0; }
+.linkish { all: unset; cursor: pointer; color: var(--accent); font-size: 13px; border-radius: 4px; }
+.linkish:hover { text-decoration: underline; }
+.rowlinks { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.nav { display: flex; align-items: center; gap: 8px; }
+.nav span { font: 500 11.5px/1 var(--mono); color: var(--ink-3); margin-right: auto; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 7px 6px; border-radius: 8px; cursor: pointer; }
+.steps li:hover { background: var(--paper); }
+.steps li.cur { background: var(--accent-soft); }
+.steps .n { width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; font: 700 11.5px/22px var(--sans); text-align: center; }
+.steps .hd { font-size: 13px; color: var(--ink); font-weight: 600; }
+.steps .hd small { font: 400 11px/1 var(--mono); color: var(--ink-3); margin-left: 6px; white-space: nowrap; }
+.steps p { font-size: 12.5px; }
+.steps .note { font-style: italic; color: var(--ink-3); }
+.flowlist { display: grid; gap: 4px; }
+.flowlist button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; padding: 7px 6px; border-radius: 8px; width: 100%; }
+.flowlist button:hover { background: var(--paper); }
+.flowlist i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-top: 6px; }
+.flowlist b { font-size: 13px; }
+.flowlist small { display: block; color: var(--ink-3); font-size: 12px; }
+.finding { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 8px 6px; border-radius: 8px; width: 100%; }
+.finding:hover { background: var(--paper); }
+.finding.flash { background: var(--accent-soft); }
+.finding .v { width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #fff; font: 700 12px/22px var(--sans); text-align: center; }
+.finding .q { font-size: 13px; font-weight: 600; color: var(--ink); display: block; }
+.finding .verdict { font: 600 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--c); display: block; margin: 3px 0; }
+.finding .a { font-size: 12.5px; color: var(--ink-2); display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 7px 12px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--mono); color: var(--ink-2); }
+.pill i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1.4px solid; }
+.pill i.v { border: 0; border-radius: 50%; background: var(--c); }
+.keys { font-size: 12px; color: var(--ink-3); }
+kbd { font: 500 11px/1 var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 4px; color: var(--ink-2); background: var(--paper); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="id"><p class="eyebrow" id="eyebrow"></p><h1 id="heading"></h1></div>
+    <nav class="flows" id="flows" aria-label="Scenarios"></nav>
+    <div class="tools">
+      <div class="search">
+        <input id="q" type="search" placeholder="Find a box, table, path…" aria-label="Search the canvas" autocomplete="off">
+        <ul id="results" hidden></ul>
+      </div>
+      <button class="btn" id="zout" aria-label="Zoom out">−</button>
+      <button class="btn" id="fit">Fit</button>
+      <button class="btn" id="zin" aria-label="Zoom in">+</button>
+    </div>
+  </header>
+  <main class="stage">
+    <div class="canvas" id="canvas">
+      <svg id="svg" role="img" aria-label="Architecture canvas"></svg>
+      <div class="hud" id="hud"></div>
+    </div>
+    <aside class="panel" id="panel"></aside>
+  </main>
+</div>
+
+<script>
+/*__LAYOUT__*/
+</script>
+<script>
+/*__CANVAS__*/
+</script>
+<script>
+/* ───────────────────────── engine ───────────────────────── */
+const TYPES = {
+  actor: "Person or screen", llm: "Model / agent", harness: "API, route, function", proc: "Step, logic",
+  store: "Table, bucket, file", bg: "Worker, queue, job", svc: "External service", guard: "Gate, auth, check", risk: "Failure, known problem",
+};
+const VERDICTS = { answer: ["→", "How it works"], right: ["✓", "You were right"], wrong: ["✗", "Not how it works"], partly: ["≈", "Partly"], legacy: ["∅", "Left over"], surprise: ["!", "Worth knowing"], unknown: ["?", "Code does not say"] };
+const C = CANVAS;
+const LAY = acLayout(C);
+const NODES = LAY.nodes, ZONES = LAY.zones, EDGES = LAY.edges.filter((e) => e.d);
+const FLOWS = C.flows || [], FINDINGS = C.findings || [];
+const FLOW = Object.fromEntries(FLOWS.map((f, i) => [f.id, Object.assign(f, { i, color: `var(--fl${i % 8})`, nodes: new Set((f.steps || []).flatMap((s) => [s.a, s.b, s.at]).filter((x) => x != null)) })]));
+
+const NS = "http://www.w3.org/2000/svg";
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const arr = (c) => (Array.isArray(c) ? c : c ? [c] : []);
+const paths = (c) => arr(c).map((p) => `<span class="path">${esc(p).replace(/\//g, "/<wbr>").replace(/:(?=\d)/g, "<wbr>:")}</span>`).join("");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const name = (id) => (NODES[id] ? NODES[id].label : id);
+
+const svg = $("svg"), canvas = $("canvas");
+const defs = el("defs", {}, svg);
+for (const [id, color] of [["link", "var(--edge)"], ...Array.from({ length: 8 }, (_, i) => [String(i), `var(--fl${i})`])]) {
+  const m = el("marker", { id: "arr-" + id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0,0 L10,5 L0,10 z", fill: color }, m);
+}
+const world = el("g", { id: "world" }, svg);
+const gZ = el("g", {}, world), gE = el("g", {}, world), gT = el("g", {}, world), gN = el("g", {}, world), gL = el("g", {}, world);
+const SCALED = [];   // things kept near a constant size on screen while zooming: step badges, edge labels
+const ZTITLES = [];
+
+/* zones */
+const findingsAt = (id) => FINDINGS.filter((f) => f.at === id);
+function badges(parent, list, xRight, y) {
+  list.forEach((f, j) => {
+    const g = el("g", { class: "fb", "data-finding": f.id, style: `--c: var(--v-${f.verdict})` }, parent);
+    el("circle", { cx: xRight - 24 * j, cy: y, r: 11, fill: `var(--v-${f.verdict})` }, g);
+    const t = el("text", { x: xRight - 24 * j, y: y + 4.2, "text-anchor": "middle" }, g); t.textContent = (VERDICTS[f.verdict] || ["?"])[0];
+    el("title", {}, g).textContent = f.q;
+  });
+}
+for (const z of Object.values(ZONES).filter((z) => !z.bare && z.x != null).sort((a, b) => a.depth - b.depth)) {
+  const g = el("g", { class: "zone" + (z.external ? " ext" : "") + (z.depth % 2 ? " alt" : ""), "data-id": z.id }, gZ);
+  el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 14 }, g);
+  const hd = el("g", { class: g.getAttribute("class") }, gT);
+  const t = el("text", { class: "ztitle", x: z.x + AC.PAD, y: z.y + 25 }, hd); t.textContent = z.label;
+  ZTITLES.push({ t, z });
+  if (z.sub) { const s = el("text", { class: "zsub", x: z.x + AC.PAD, y: z.y + 41 }, hd); s.textContent = z.sub; }
+  badges(hd, findingsAt(z.id), z.x + z.w - 20, z.y + 20);
+}
+
+/* edges and their labels */
+EDGES.forEach((e, i) => {
+  const color = e.link ? "var(--edge)" : `var(--fl${e.fi % 8})`;
+  const g = el("g", { class: "edge" + (e.link ? " link" : "") + (/async/.test(e.kind) ? " async" : ""), "data-i": i, style: `--c: ${color}` }, gE);
+  el("path", { class: "hit", d: e.d }, g);
+  el("path", { class: "line", d: e.d, "marker-end": `url(#arr-${e.link ? "link" : e.fi % 8})` }, g);
+  e.g = g;
+  const lg = el("g", { class: "elab" + (e.link ? " link" : ""), "data-i": i, style: `--c: ${color}` }, gL);
+  const inner = el("g", {}, lg);
+  let half = 0;
+  if (!e.link) {
+    const num = e.steps.join("·"); half = Math.max(11, 5 + num.length * 3.6);
+    el("rect", { class: "bg", x: -half, y: -11, width: half * 2, height: 22, rx: 11 }, inner);
+    const nt = el("text", { class: "num", x: 0, y: 4.2, "text-anchor": "middle" }, inner); nt.textContent = num;
+  }
+  if (e.label) {
+    const pos = e.link ? "center" : e.lp;
+    const at = { center: [0, -5, "middle"], above: [0, -17, "middle"], below: [0, 26, "middle"], left: [-half - 6, 4, "end"], right: [half + 6, 4, "start"] }[pos];
+    const t = el("text", { class: "txt", x: at[0], y: at[1], "text-anchor": at[2] }, inner); t.textContent = e.label;
+  }
+  e.lab = lg; SCALED.push({ g: inner, x: e.mid[0], y: e.mid[1] });
+});
+
+/* boxes */
+for (const n of Object.values(NODES)) {
+  if (n.x == null) continue;
+  const type = TYPES[n.type] ? n.type : "proc";
+  const g = el("g", { class: "node" + (n.legacy || n.dormant ? " legacy" : ""), tabindex: 0, role: "button", "data-id": n.id, "aria-label": n.label }, gN);
+  el("rect", { class: "box", x: n.x, y: n.y, width: n.w, height: n.h, rx: 9, fill: `var(--f-${type})`, stroke: `var(--s-${type})` }, g);
+  const lab = el("text", { class: "label", x: n.x + 14, y: n.y + 25 }, g); lab.textContent = n.label;
+  if (n.sub) { const s = el("text", { class: "sub" + (n.mono ? " mono" : ""), x: n.x + 14, y: n.y + 43 }, g); s.textContent = n.sub; }
+  if (n.legacy || n.dormant) { const t = el("text", { class: "tag", x: n.x + n.w - 12, y: n.y + 16, "text-anchor": "end" }, g); t.textContent = n.legacy ? "LEGACY" : "NOT LIVE"; }
+  if ((n.lines || []).length) {
+    el("line", { class: "rule", x1: n.x + 14, x2: n.x + n.w - 14, y1: n.y + 54, y2: n.y + 54 }, g);
+    n.lines.forEach((ln, i) => { const t = el("text", { class: "ln", x: n.x + 14, y: n.y + 70 + AC.LINE * i }, g); t.textContent = ln; });
+  }
+  badges(g, findingsAt(n.id), n.x + n.w - 16 - (n.legacy ? 58 : n.dormant ? 66 : 0), n.y);
+  n.g = g;
+}
+/* steps that happen inside one box: a numbered badge hanging under its bottom-left corner */
+const ATB = [];
+for (const f of FLOWS) {
+  const at = {};
+  for (const s of f.steps || []) if (s.at != null && NODES[s.at] && NODES[s.at].x != null) (at[s.at] = at[s.at] || []).push(s.n);
+  for (const [id, nums] of Object.entries(at)) {
+    const n = NODES[id], num = nums.join("·"), half = Math.max(11, 5 + num.length * 3.6);
+    const lg = el("g", { class: "elab", style: `--c: ${f.color}` }, gL), inner = el("g", {}, lg);
+    el("rect", { class: "bg", x: -half, y: 3, width: half * 2, height: 22, rx: 11 }, inner);
+    const t = el("text", { class: "num", x: 0, y: 18.2, "text-anchor": "middle" }, inner); t.textContent = num;
+    ATB.push({ g: lg, flow: f.id, steps: nums }); SCALED.push({ g: inner, x: n.x + 14 + half, y: n.y + n.h });
+  }
+}
+
+/* ───────────────────────── camera ───────────────────────── */
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ALL = { x: 0, y: 0, w: LAY.width, h: LAY.height };
+let cam = { k: 1, x: 0, y: 0 }, lastK = 0, raf = 0;
+const vp = () => { const r = canvas.getBoundingClientRect(); return [r.width || 1200, r.height || 700]; };
+const KMAX = 2.6, kmin = () => Math.min(0.2, camFor(ALL, 40, 1).k * 0.6);
+function camFor(rect, pad = 70, maxK = 1.15) {
+  const [W, H] = vp();
+  const k = Math.max(0.05, Math.min(maxK, (W - pad * 2) / rect.w, (H - pad * 2) / rect.h));
+  return { k, x: W / 2 - (rect.x + rect.w / 2) * k, y: H / 2 - (rect.y + rect.h / 2) * k };
+}
+function setCam(c) {
+  cam = c;
+  world.setAttribute("transform", `translate(${c.x},${c.y}) scale(${c.k})`);
+  canvas.style.backgroundSize = `${24 * c.k}px ${24 * c.k}px`; canvas.style.backgroundPosition = `${c.x}px ${c.y}px`;
+  if (c.k !== lastK) {
+    lastK = c.k;
+    svg.classList.toggle("far", c.k < 0.65);
+    const s = clamp(0.92 / c.k, 1, 2.6);
+    for (const b of SCALED) b.g.setAttribute("transform", `translate(${b.x},${b.y}) scale(${s})`);
+    for (const { t, z } of ZTITLES) {
+      const fs = Math.max(15, Math.min(11 / c.k, 44, (z.w - AC.PAD * 2 - 40) / (String(z.label).length * 0.58)));
+      t.setAttribute("style", `font-size:${fs.toFixed(1)}px`); t.setAttribute("y", z.y + 25 + (fs - 15) * 0.55);
+    }
+    $("hud").textContent = `${Math.round(c.k * 100)}% · scroll to zoom · drag to pan`;
+  }
+}
+function fly(to, instant) {
+  cancelAnimationFrame(raf);
+  if (instant || reduce) return setCam(to);
+  const from = cam, t0 = performance.now(), ease = (t) => 1 - Math.pow(1 - t, 3);
+  const step = (now) => { const t = Math.min(1, (now - t0) / 380), e = ease(t); setCam({ k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }); if (t < 1) raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+}
+function zoomAt(px, py, f) { const k = clamp(cam.k * f, kmin(), KMAX), s = k / cam.k; cancelAnimationFrame(raf); setCam({ k, x: px - (px - cam.x) * s, y: py - (py - cam.y) * s }); }
+function union(ids) {
+  const b = ids.map((id) => NODES[id] || ZONES[id]).filter((n) => n && n.x != null); if (!b.length) return ALL;
+  const x0 = Math.min(...b.map((n) => n.x)), y0 = Math.min(...b.map((n) => n.y)), x1 = Math.max(...b.map((n) => n.x + n.w)), y1 = Math.max(...b.map((n) => n.y + n.h));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function visible(rect, margin = 40) {
+  const [W, H] = vp(); const x0 = rect.x * cam.k + cam.x, y0 = rect.y * cam.k + cam.y;
+  return x0 >= margin && y0 >= margin && x0 + rect.w * cam.k <= W - margin && y0 + rect.h * cam.k <= H - margin;
+}
+svg.addEventListener("wheel", (ev) => { ev.preventDefault(); const r = canvas.getBoundingClientRect(); zoomAt(ev.clientX - r.left, ev.clientY - r.top, Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.012 : 0.0016))); }, { passive: false });
+let drag = null, dragged = false;
+svg.addEventListener("pointerdown", (ev) => { if (ev.button) return; drag = { x: ev.clientX, y: ev.clientY, cx: cam.x, cy: cam.y, id: ev.pointerId, moved: false }; });
+svg.addEventListener("pointermove", (ev) => {
+  if (!drag) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (!drag.moved) { if (Math.hypot(dx, dy) < 4) return; drag.moved = true; svg.setPointerCapture(drag.id); svg.classList.add("dragging"); cancelAnimationFrame(raf); }
+  setCam({ k: cam.k, x: drag.cx + dx, y: drag.cy + dy });
+});
+const endDrag = () => { if (drag && drag.moved) { dragged = true; setTimeout(() => (dragged = false), 0); } drag = null; svg.classList.remove("dragging"); };
+svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
+const center = () => { const [W, H] = vp(); return [W / 2, H / 2]; };
+$("zin").onclick = () => zoomAt(...center(), 1.3);
+$("zout").onclick = () => zoomAt(...center(), 1 / 1.3);
+$("fit").onclick = () => fit();
+
+/* ───────────────────────── state ───────────────────────── */
+let flow = null, step = 0, sel = null;
+const fit = (instant) => fly(flow ? camFor(union([...FLOW[flow].nodes]), 90) : camFor(ALL, 40), instant);
+function apply() {
+  const F = flow ? FLOW[flow] : null, S = F && step ? F.steps[step - 1] : null;
+  svg.classList.toggle("has-flow", !!F); svg.classList.toggle("has-sel", !!sel);
+  const adj = new Set();
+  for (const e of EDGES) {
+    const on = !!F && e.flow === flow, cur = on && !!S && e.steps.includes(step), near = !!sel && (e.a === sel || e.b === sel);
+    if (near) { adj.add(e.a); adj.add(e.b); }
+    e.g.classList.toggle("on", on); e.g.classList.toggle("cur", cur); e.g.classList.toggle("adj", near);
+    e.lab.classList.toggle("on", on); e.lab.classList.toggle("cur", cur);
+  }
+  for (const b of ATB) { b.g.classList.toggle("on", b.flow === flow); b.g.classList.toggle("cur", b.flow === flow && b.steps.includes(step)); }
+  for (const n of Object.values(NODES)) {
+    if (!n.g) continue;
+    n.g.classList.toggle("on", !!F && F.nodes.has(n.id));
+    n.g.classList.toggle("cur", !!S && (S.a === n.id || S.b === n.id || S.at === n.id));
+    n.g.classList.toggle("sel", sel === n.id); n.g.classList.toggle("adj", adj.has(n.id));
+  }
+  document.querySelectorAll("#flows .chip").forEach((c) => c.setAttribute("aria-pressed", String((c.dataset.flow || null) === flow)));
+  panel();
+  const h = []; if (flow) { h.push("flow=" + encodeURIComponent(flow)); if (step) h.push("step=" + step); } if (sel) h.push("node=" + encodeURIComponent(sel));
+  history.replaceState(null, "", h.length ? "#" + h.join("&") : location.pathname + location.search);
+}
+function setFlow(id, n = 0, opts = {}) {
+  flow = id && FLOW[id] ? id : null; step = flow ? clamp(n, 0, FLOW[flow].steps.length) : 0;
+  if (!opts.keepSel) sel = null;
+  apply();
+  if (opts.still) return;
+  if (step) focusStep(); else fit();
+}
+function setStep(n) {
+  if (!flow) return; step = clamp(n, 1, FLOW[flow].steps.length); apply(); focusStep();
+  const li = document.querySelector(".steps li.cur"); if (li) li.scrollIntoView({ block: "nearest" });
+}
+function focusStep() {
+  const s = FLOW[flow].steps[step - 1]; if (!s) return;
+  const r = union(s.at != null ? [s.at] : [s.a, s.b]);
+  if (cam.k < 0.6 || !visible(r)) fly(camFor(r, 170, Math.max(0.95, Math.min(cam.k, 1.15))));
+}
+function select(id, opts = {}) {
+  sel = sel === id && !opts.keep ? null : id; apply();
+  if (sel && opts.fly) { const n = NODES[sel]; if (cam.k < 0.6 || !visible(n)) fly(camFor(n, 220, Math.max(0.95, Math.min(cam.k, 1.15)))); }
+}
+function showFinding(id) {
+  const f = FINDINGS.find((x) => x.id === id); if (!f) return;
+  if (NODES[f.at]) select(f.at, { keep: true, fly: true }); else if (ZONES[f.at]) { sel = null; apply(); fly(camFor(ZONES[f.at], 60)); }
+  const b = document.querySelector(`.finding[data-finding="${CSS.escape(id)}"]`);
+  if (b) { b.scrollIntoView({ block: "nearest" }); b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 1600); }
+}
+svg.addEventListener("click", (ev) => {
+  if (dragged) return;
+  const fb = ev.target.closest(".fb"); if (fb) return showFinding(fb.dataset.finding);
+  const ng = ev.target.closest(".node"); if (ng) return select(ng.dataset.id);
+  const eg = ev.target.closest(".edge"); if (eg) { const e = EDGES[+eg.dataset.i]; if (e.flow) setFlow(e.flow, e.steps[0], { still: true }); }
+});
+svg.addEventListener("dblclick", (ev) => { if (!ev.target.closest(".node, .edge, .fb")) fit(); });
+svg.addEventListener("keydown", (ev) => { const ng = ev.target.closest && ev.target.closest(".node"); if (ng && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); select(ng.dataset.id); } });
+
+/* ───────────────────────── side panel ───────────────────────── */
+function findingHtml(f) {
+  const v = VERDICTS[f.verdict] || VERDICTS.unknown;
+  return `<button class="finding" data-finding="${esc(f.id)}" style="--c: var(--v-${esc(f.verdict)})"><span class="v">${v[0]}</span><span><span class="q">${esc(f.q)}</span><span class="verdict">${v[1]}</span><span class="a">${esc(f.a)}</span>${paths(f.code)}</span></button>`;
+}
+function stepHead(s) { return s.at != null ? esc(name(s.at)) : `${esc(name(s.a))} → ${esc(name(s.b))}`; }
+function zonePath(n) { const out = []; let z = ZONES[n.in]; let guard = 0; while (z && guard++ < 12) { if (!z.bare) out.unshift(z.label); z = ZONES[z.in]; } return out.join(" › "); }
+function panel() {
+  const parts = [];
+  const F = flow ? FLOW[flow] : null;
+  if (sel && NODES[sel]) {
+    const n = NODES[sel];
+    const uses = FLOWS.map((f) => [f, (f.steps || []).filter((s) => s.a === n.id || s.b === n.id || s.at === n.id).map((s) => s.n)]).filter((x) => x[1].length);
+    const near = [...new Set(EDGES.filter((e) => e.a === n.id || e.b === n.id).map((e) => (e.a === n.id ? e.b : e.a)))];
+    parts.push(`<div class="card"><h3>${esc(TYPES[n.type] || n.type)}${n.legacy ? " · legacy: nothing uses it" : n.dormant ? " · not live: configured, never reached" : ""}</h3><h2>${esc(n.label)}</h2>`
+      + (zonePath(n) ? `<p>Runs in <b>${esc(zonePath(n))}</b></p>` : "")
+      + (n.desc ? `<p>${esc(n.desc)}</p>` : "") + (n.code ? `<p>${paths(n.code)}</p>` : "")
+      + (uses.length ? `<h3>In scenarios</h3><div class="rowlinks">${uses.map(([f, ns]) => `<button class="linkish" data-flow="${esc(f.id)}" data-step="${ns[0]}">${esc(f.label)} · step ${ns.join(", ")}</button>`).join("")}</div>` : "")
+      + (near.length ? `<h3>Connected to</h3><div class="rowlinks">${near.map((id) => `<button class="linkish" data-node="${esc(id)}">${esc(name(id))}</button>`).join("")}</div>` : "")
+      + findingsAt(n.id).map(findingHtml).join("") + `</div>`);
+  } else if (!F) {
+    parts.push(`<div class="card"><h3>How to read this</h3>${C.lede ? `<p>${esc(C.lede)}</p>` : ""}<p>Zones are where code runs or data lives. Pick a scenario to follow it hop by hop, or click any box to see what it is, where its code lives and what it touches.</p></div>`);
+  }
+  if (F) {
+    const N = F.steps.length;
+    parts.push(`<div class="card" style="--c: ${F.color}"><h3>Scenario</h3><h2>${esc(F.label)}</h2>${F.trigger ? `<p>${esc(F.trigger)}</p>` : ""}`
+      + `<div class="nav"><span>${step ? `step ${step} of ${N}` : `${N} steps`}</span><button class="btn" data-nav="-1" ${step <= 1 ? "disabled" : ""}>← Prev</button><button class="btn" data-nav="1" ${step >= N ? "disabled" : ""}>Next →</button></div>`
+      + `<ol class="steps">${F.steps.map((s) => `<li tabindex="0" data-step="${s.n}" class="${s.n === step ? "cur" : ""}"><span class="n">${s.n}</span><div><span class="hd">${stepHead(s)}${s.label ? `<small>${esc(s.label)}</small>` : ""}</span>${s.text ? `<p>${esc(s.text)}</p>` : ""}${s.note ? `<p class="note">${esc(s.note)}</p>` : ""}${paths(s.code)}</div></li>`).join("")}</ol>`
+      + (F.outcome ? `<p><b>Ends with:</b> ${esc(F.outcome)}</p>` : "") + `</div>`);
+  } else if (FLOWS.length) {
+    parts.push(`<div class="card"><h3>Scenarios</h3><div class="flowlist">${FLOWS.map((f) => `<button data-flow="${esc(f.id)}" style="--c: ${f.color}"><i></i><span><b>${esc(f.label)}</b><small>${esc(f.trigger || "")}${f.trigger ? " · " : ""}${f.steps.length} steps</small></span></button>`).join("")}</div></div>`);
+  }
+  if (FINDINGS.length) {
+    const list = F ? [...FINDINGS].sort((a, b) => F.nodes.has(b.at) - F.nodes.has(a.at)) : FINDINGS;
+    parts.push(`<div class="card"><h3>Questions answered</h3>${list.map(findingHtml).join("")}</div>`);
+  }
+  const usedTypes = [...new Set(Object.values(NODES).map((n) => n.type))].filter((t) => TYPES[t]);
+  const usedVerdicts = [...new Set(FINDINGS.map((f) => f.verdict))].filter((v) => VERDICTS[v]);
+  parts.push(`<div class="card"><h3>Legend</h3><div class="legend">${usedTypes.map((k) => `<span class="pill"><i style="background:var(--f-${k});border-color:var(--s-${k})"></i>${TYPES[k]}</span>`).join("")}</div>`
+    + (usedVerdicts.length ? `<div class="legend">${usedVerdicts.map((v) => `<span class="pill"><i class="v" style="--c: var(--v-${v})"></i>${VERDICTS[v][1]}</span>`).join("")}</div>` : "")
+    + `<p class="keys">Solid line: a direct call · dashed line: queued, scheduled or a webhook · dashed box: legacy or not live · dashed zone: someone else's platform.</p>`
+    + `<p class="keys"><kbd>←</kbd> <kbd>→</kbd> step through a scenario · <kbd>1</kbd>–<kbd>9</kbd> pick one · <kbd>0</kbd> fit · <kbd>Esc</kbd> back · <kbd>/</kbd> search · the URL keeps the view</p></div>`);
+  $("panel").innerHTML = parts.join("");
+}
+$("panel").addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-nav], [data-step], [data-flow], [data-node], [data-finding]"); if (!t) return;
+  if (t.dataset.nav) return setStep((step || 0) + +t.dataset.nav);
+  if (t.dataset.flow) return setFlow(t.dataset.flow, +(t.dataset.step || 0), { keepSel: !!t.dataset.step });
+  if (t.dataset.step) return setStep(+t.dataset.step);
+  if (t.dataset.node) return select(t.dataset.node, { keep: true, fly: true });
+  if (t.dataset.finding) return showFinding(t.dataset.finding);
+});
+$("panel").addEventListener("keydown", (ev) => { const li = ev.target.closest(".steps li"); if (li && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); setStep(+li.dataset.step); } });
+
+/* ───────────────────────── top bar, search, keys ───────────────────────── */
+$("eyebrow").textContent = C.eyebrow || "";
+$("heading").textContent = C.heading || C.title || "Architecture canvas";
+$("flows").innerHTML = `<button class="chip" aria-pressed="true">Everything</button>` + FLOWS.map((f, i) => `<button class="chip" data-flow="${esc(f.id)}" aria-pressed="false" style="--c: ${f.color}"><i></i>${esc(f.label)}${i < 9 ? `<kbd>${i + 1}</kbd>` : ""}</button>`).join("");
+$("flows").addEventListener("click", (ev) => { const c = ev.target.closest(".chip"); if (c) setFlow(c.dataset.flow || null); });
+
+const INDEX = [
+  ...Object.values(NODES).filter((n) => n.x != null).map((n) => ({ label: n.label, where: zonePath(n), hay: [n.label, n.sub, n.desc, ...arr(n.code), ...(n.lines || [])], go: () => { select(n.id, { keep: true, fly: true }); flash(n.id); } })),
+  ...Object.values(ZONES).filter((z) => !z.bare && z.x != null).map((z) => ({ label: z.label, where: "zone", hay: [z.label, z.sub], go: () => fly(camFor(z, 60)) })),
+  ...FINDINGS.map((f) => ({ label: f.q, where: (VERDICTS[f.verdict] || [0, ""])[1], hay: [f.q, f.a, ...arr(f.code)], go: () => showFinding(f.id) })),
+];
+function flash(id) { const g = NODES[id] && NODES[id].g; if (!g) return; g.classList.add("flash"); setTimeout(() => g.classList.remove("flash"), 1600); }
+const q = $("q"), res = $("results");
+q.addEventListener("input", () => {
+  const s = q.value.trim().toLowerCase(); res.replaceChildren();
+  if (!s) { res.hidden = true; return; }
+  const hits = INDEX.filter((x) => x.hay.some((h) => h && String(h).toLowerCase().includes(s))).slice(0, 12);
+  for (const h of hits) { const li = document.createElement("li"), b = document.createElement("button"); b.innerHTML = `<span>${esc(h.label)}</span><small>${esc(h.where)}</small>`; b.onclick = () => { res.hidden = true; q.value = ""; h.go(); }; li.appendChild(b); res.appendChild(li); }
+  if (!hits.length) { const li = document.createElement("li"); li.innerHTML = `<small style="padding:6px 8px;display:block">Nothing matches.</small>`; res.appendChild(li); }
+  res.hidden = false;
+});
+q.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { const b = res.querySelector("button"); if (b) b.click(); } if (ev.key === "Escape") { q.value = ""; res.hidden = true; q.blur(); } });
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.closest && ev.target.closest("input")) return;
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key === "/") { ev.preventDefault(); q.focus(); }
+  else if (ev.key === "0" || ev.key === "f") fit();
+  else if (ev.key === "Escape") { if (sel) select(sel); else if (flow) setFlow(null); }
+  else if (ev.key === "ArrowRight" && flow) { ev.preventDefault(); setStep((step || 0) + 1); }
+  else if (ev.key === "ArrowLeft" && flow) { ev.preventDefault(); setStep((step || 2) - 1); }
+  else if (/^[1-9]$/.test(ev.key) && FLOWS[+ev.key - 1]) setFlow(FLOWS[+ev.key - 1].id);
+});
+
+/* ───────────────────────── boot: the URL names the view ───────────────────────── */
+function readHash(instant) {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("theme")) document.documentElement.dataset.theme = p.get("theme");
+  flow = FLOW[p.get("flow")] ? p.get("flow") : null;
+  step = flow ? clamp(+(p.get("step") || 0) || 0, 0, FLOW[flow].steps.length) : 0;
+  sel = NODES[p.get("node")] ? p.get("node") : null;
+  const zone = ZONES[p.get("zone")];
+  apply();
+  const cm = (p.get("cam") || "").split(",").map(Number);
+  if (cm.length === 3 && cm.every(Number.isFinite)) { const [W, H] = vp(); setCam({ k: cm[2], x: W / 2 - cm[0] * cm[2], y: H / 2 - cm[1] * cm[2] }); }
+  else if (zone) fly(camFor(zone, 50, 1.3), instant);
+  else if (sel) fly(camFor(NODES[sel], 220, 1.1), instant);
+  else if (flow && step) { const s = FLOW[flow].steps[step - 1]; fly(camFor(union(s.at != null ? [s.at] : [s.a, s.b]), 170, 1.1), instant); }
+  else fit(instant);
+}
+window.addEventListener("hashchange", () => readHash(false));
+readHash(true);
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# >>> agent-hub quality kit (managed; edit outside this block) >>>
+reports/
+*.sarif
+sbom*.json
+*.cdx.json
+coverage/
+htmlcov/
+.nyc_output/
+coverage.xml
+coverage.out
+*.lcov
+junit*.xml
+test-results/
+TestResults/
+.pytest_cache/
+playwright-report/
+blob-report/
+playwright/.cache/
+.playwright-mcp/
+newman/
+perf/k6/results/
+k6-*.json
+.scannerwork/
+.trivycache/
+~$*.docx
+.~lock.*#
+docs/word/*.pdf
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+CLAUDE.local.md
+# <<< agent-hub quality kit <<<

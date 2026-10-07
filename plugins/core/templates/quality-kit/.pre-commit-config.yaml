@@ -1,0 +1,28 @@
+# Human + agent safety net. Install: pipx install pre-commit && pre-commit install && pre-commit install --hook-type commit-msg
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+      - id: detect-private-key
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: precommit-gate
+        name: Pre-commit gate (lint, types, tests, SAST, deps, API, docs)
+        entry: scripts/precommit-gate.sh
+        language: script
+        pass_filenames: false
+        always_run: true
+      - id: commit-msg
+        name: Commit message rules (max 20 words, no trailers)
+        entry: scripts/commit-msg-check.sh
+        language: script
+        stages: [commit-msg]

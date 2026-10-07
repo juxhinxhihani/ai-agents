@@ -1,0 +1,8 @@
+{
+  "name": "stack-dotnet",
+  "version": "1.0.0",
+  "description": ".NET 10 standards: Clean Architecture layout, API conventions, EF Core data access, testing with xUnit and Testcontainers, Serilog/OpenTelemetry, analyzers and a buildable API scaffold.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["dotnet", "csharp", "aspnetcore", "efcore", "clean-architecture"]
+}

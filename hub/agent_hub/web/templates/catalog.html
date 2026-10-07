@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, copy_field with context %}
+{% block title %}{{ catalog.display_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>{{ catalog.display_name }}</h1><p><code>{{ catalog.slug }}</code>, {{ catalog.kind }} catalog, your role: {{ principal.grants[catalog.slug] }}</p></div>
+  <a class="btn" href="/skills/{{ catalog.slug }}/bundle.zip">{{ icon("download-simple") }}Skills bundle</a>
+</div>
+{% include "_message.html" %}
+<div class="panel stack mb-16">
+  <div class="field"><span class="label">Marketplace URL</span>{{ copy_field("mp-url", marketplace_url) }}</div>
+  <p class="help mt-0">Marketplace name in Claude Code: <code>{{ marketplace_name }}</code>. <code>agent-hub setup-claude</code> adds it for you.</p>
+</div>
+
+{% if plugins %}
+<div class="table-wrap"><table class="stack-mobile">
+  <thead><tr><th>Plugin</th><th>Version</th><th>Contents</th></tr></thead>
+  <tbody>
+  {% for p in plugins %}
+    {% set its = items.get(p.version.id, []) %}
+    <tr>
+      <td data-label="Plugin"><a href="/catalogs/{{ catalog.slug }}/{{ p.plugin.name }}"><strong>{{ p.plugin.name }}</strong></a><div class="muted">{{ p.plugin.description or "" }}</div></td>
+      <td data-label="Version" class="num">{{ p.version.version }}{% if p.pinned %} <span class="badge badge-warning">{{ icon("push-pin") }}pinned</span>{% endif %}</td>
+      <td data-label="Contents">{{ its | selectattr("kind", "equalto", "skill") | list | length }} skills, {{ its | selectattr("kind", "equalto", "agent") | list | length }} agents, {{ its | selectattr("kind", "equalto", "command") | list | length }} commands</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="panel empty"><h3>No plugins yet</h3><p>Publish from CI with a tag like <code>core/v1.0.0</code>, or upload a plugin zip below.</p></div>
+{% endif %}
+
+{% if can_publish %}
+<section class="section">
+  <h2>Upload a plugin version</h2>
+  <form method="post" action="/catalogs/{{ catalog.slug }}/upload" enctype="multipart/form-data" class="panel stack">
+    {{ csrf() }}
+    <div class="field">
+      <label for="plugin-file">Plugin zip</label>
+      <input id="plugin-file" name="file" type="file" accept=".zip,application/zip" required aria-describedby="plugin-help">
+      <p class="help" id="plugin-help">Must contain <code>.claude-plugin/plugin.json</code> with a SemVer version higher than the current one. Max 20 MB.{% if not can_admin %} New plugin names need a catalog admin.{% endif %}</p>
+    </div>
+    <div><button class="btn btn-primary" type="submit">{{ icon("package") }}Publish</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

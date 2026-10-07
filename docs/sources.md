@@ -49,6 +49,24 @@ See `docs/spikes/phase0-claude-code-marketplace.md` for findings.
 - https://code.claude.com/docs/en/cloud-environments
 - https://code.claude.com/docs/en/network-config
 
+## Protocols and providers (fetched 2026-10-07)
+
+| Topic | Source | Used for |
+|---|---|---|
+| MCP authorization 2026-07-28 | https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization (+ client-registration, authorization-server-discovery) | CIMD (SHOULD), DCR deprecated but supported, RFC 9207 `iss`, PRM path insertion, scope challenges |
+| MCP Python SDK v2 (2.3.0) | https://py.sdk.modelcontextprotocol.io/v2/ + installed source | low-level `Server`, stateless Streamable HTTP, session manager lifespan, transport security |
+| Claude Code hooks | https://code.claude.com/docs/en/hooks | SessionStart `additionalContext`, `reloadSkills` |
+| Claude Code env vars | https://code.claude.com/docs/en/env-vars | `CLAUDE_CODE_REMOTE` for cloud-only hooks |
+| Claude Code plugin manifest/components | https://code.claude.com/docs/en/plugins/manifest-reference, /plugins/components | plugin.json, hooks/hooks.json, `${CLAUDE_PLUGIN_ROOT}` |
+| claude.ai custom connectors | https://support.anthropic.com/en/articles/11503834-building-custom-connectors-via-remote-mcp-servers | callback `https://claude.ai/api/mcp/auth_callback` (and claude.com), DCR |
+| Claude MCP connector | https://platform.claude.com/docs/en/agents-and-tools/mcp-connector | beta `mcp-client-2025-11-20`, `mcp_servers` + `mcp_toolset` |
+| Claude Skills API | https://platform.claude.com/docs/en/build-with-claude/skills-guide | GA `POST /v1/skills`, `/v1/skills/{id}/versions`, `GET /v1/skills?source=custom` |
+| ChatGPT apps auth | https://developers.openai.com/apps-sdk/build/auth | redirect `https://chatgpt.com/connector_platform_oauth_redirect`, CIMD `https://chatgpt.com/oauth/client.json`, resource/audience |
+| OpenAI MCP search/fetch | https://developers.openai.com/api/docs/mcp | tool output schemas (structuredContent + JSON text) |
+| Codex skills and MCP | https://learn.chatgpt.com/docs/build-skills, https://learn.chatgpt.com/docs/extend/mcp | `~/.agents/skills`, `[mcp_servers.x] url / bearer_token_env_var`, `codex mcp login` |
+| Authlib 1.8 + httpx2 | installed source | `AsyncOAuth2Client` (PKCE), `create_s256_code_challenge`; httpx2 replaces httpx (Authlib, MCP SDK, Starlette) |
+| create-vite 9.2.1, .NET release index | npm registry, dotnetcli release-metadata | verified scaffolds (Vite 8, TypeScript 6, .NET 10 LTS) |
+
 ## GitHub
 
 - Rulesets / branch protection on private personal repos require GitHub Pro (API: "Upgrade to GitHub Pro or make this repository public"). Local `.githooks/pre-push` used instead.
@@ -61,3 +79,6 @@ See `docs/spikes/phase0-claude-code-marketplace.md` for findings.
 | Access by org membership and `client-<slug>` teams | Hub-managed allowlist + per-user/group catalog grants; org/team sync optional behind config | No org; owner decision 2026-10-07 |
 | Branch protection on main | Local pre-push hook + PR flow | Requires GitHub Pro on private personal repos |
 | `uvicorn.workers.UvicornWorker` | `uvicorn_worker.UvicornWorker` | Deprecated in uvicorn 0.54 |
+| GitHub Pro features | Branch protection / environment reviewers on private personal repos need Pro | pre-push hook; deploy only from tags or manual dispatch |
+| Caddy on 80/443 | nginx already on the VPS | Caddy is an optional compose profile; nginx site template + certbot |
+| `~/.codex/skills` | Codex reads `~/.agents/skills` (docs) | setup-codex writes `~/.agents/skills` only |

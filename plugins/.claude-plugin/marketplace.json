@@ -1,0 +1,39 @@
+{
+  "name": "agent-hub-dev",
+  "description": "Local development marketplace for the Agent Hub plugins (production installs come from the hub).",
+  "owner": {
+    "name": "Juxhin Xhihani"
+  },
+  "plugins": [
+    {
+      "name": "core",
+      "source": "./core",
+      "description": "Engineering principles, git rules, quality gate, documentation, observability and performance skills, plus review agents and repo templates."
+    },
+    {
+      "name": "stack-dotnet",
+      "source": "./stack-dotnet",
+      "description": ".NET 10 standards: Clean Architecture layout, API conventions, EF Core data access, testing with xUnit and Testcontainers, Serilog/OpenTelemetry, analyzers and a buildable API scaffold."
+    },
+    {
+      "name": "stack-react",
+      "source": "./stack-react",
+      "description": "React + TypeScript standards: feature folders, strict TypeScript, forms with react-hook-form + zod, TanStack Query, accessibility, Vitest/Testing Library/MSW/Playwright, design skills and a Vite app scaffold."
+    },
+    {
+      "name": "stack-sqlserver",
+      "source": "./stack-sqlserver",
+      "description": "SQL Server standards: schema and naming, safe migrations (EF Core or DbUp), performance (indexes, plans, Query Store), security (least privilege, encryption, auditing) and a sqlfluff config."
+    },
+    {
+      "name": "stack-postgres",
+      "source": "./stack-postgres",
+      "description": "PostgreSQL standards: snake_case schema with timestamptz and UUIDv7, lock-safe migrations, EXPLAIN-driven performance, roles, RLS, TLS and backups with PITR, plus a sqlfluff config."
+    },
+    {
+      "name": "design",
+      "source": "./design",
+      "description": "Brand and visual design skills: brand-kit boards and logo systems, premium mobile app screen concepts."
+    }
+  ]
+}

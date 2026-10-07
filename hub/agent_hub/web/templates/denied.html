@@ -1,0 +1,8 @@
+{% extends "base_center.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<h1>Access denied</h1>
+<p>The GitHub account <code>{{ login }}</code> is not on this hub's access list.</p>
+<p class="muted">Ask an administrator to add your GitHub login under Users and access, then sign in again.</p>
+<a class="btn" href="/login">Back to sign in</a>
+{% endblock %}

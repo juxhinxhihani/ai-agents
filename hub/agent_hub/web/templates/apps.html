@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, confirm_dialog with context %}
+{% block title %}Connected apps{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Connected apps</h1><p>Applications you allowed to act for you, such as claude.ai, ChatGPT or the CLI.</p></div></div>
+{% include "_message.html" %}
+{% if mine %}
+<div class="table-wrap"><table class="stack-mobile">
+  <thead><tr><th>App</th><th>Access</th><th>Since</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for consent, client in mine %}
+    <tr>
+      <td data-label="App"><strong>{{ client.name }}</strong><div class="muted mono">{{ client.registered_via }}</div></td>
+      <td data-label="Access">{% for s in consent.scope.split() %}<code>{{ s }}</code> {% endfor %}</td>
+      <td data-label="Since" class="mono-cell">{{ consent.granted_at.strftime("%Y-%m-%d") }}</td>
+      <td data-label="Actions" class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-dialog-open="app-{{ client.id }}">Remove access</button>
+        {{ confirm_dialog("app-" ~ client.id, "Remove " ~ client.name ~ "?", "Its tokens stop working now. It must ask again to reconnect.", "/apps/" ~ client.id ~ "/revoke", "Remove access") }}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="panel empty"><h3>No connected apps</h3><p>Connect claude.ai, ChatGPT or the CLI from the <a href="/connect">Connect</a> page.</p></div>
+{% endif %}
+
+{% if principal.is_admin %}
+<section class="section">
+  <h2>All registered clients</h2>
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Client</th><th>Registered via</th><th>Redirects</th><th>Active tokens</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for client, count in clients %}
+      <tr>
+        <td data-label="Client"><strong>{{ client.name }}</strong><div class="muted mono">{{ client.client_id[:48] }}</div></td>
+        <td data-label="Registered via"><span class="badge">{{ client.registered_via }}</span>{% if client.disabled_at %} <span class="badge badge-danger">disabled</span>{% endif %}</td>
+        <td data-label="Redirects">{% for r in client.redirect_uris[:2] %}<div class="mono">{{ r }}</div>{% endfor %}</td>
+        <td data-label="Active tokens" class="num">{{ count }}</td>
+        <td data-label="Actions" class="actions">
+          {% if client.registered_via != "builtin" %}
+          <form method="post" action="/apps/{{ client.id }}/disable">{{ csrf() }}
+            {% if client.disabled_at %}<input type="hidden" name="enable" value="1"><button class="btn btn-sm" type="submit">Enable</button>
+            {% else %}<button class="btn btn-sm btn-danger" type="submit">Disable</button>{% endif %}
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">No clients registered yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

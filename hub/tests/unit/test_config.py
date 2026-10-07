@@ -1,4 +1,5 @@
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import SecretStr
 
 from agent_hub.config import Settings
@@ -23,6 +24,7 @@ def test_dev_settings_skip_production_checks() -> None:
         ({"base_url": "http://hub.example.com"}, "BASE_URL must use https"),
         ({"secret_key": SecretStr("short")}, "SECRET_KEY"),
         ({"fernet_key": SecretStr("")}, "FERNET_KEY is required"),
+        ({"fernet_key": SecretStr("not-a-key")}, "FERNET_KEY is not a valid Fernet key"),
     ],
 )
 def test_production_rejects_insecure_settings(overrides: dict[str, object], message: str) -> None:
@@ -30,7 +32,7 @@ def test_production_rejects_insecure_settings(overrides: dict[str, object], mess
         "env": "prod",
         "base_url": "https://hub.example.com",
         "secret_key": SecretStr("x" * 48),
-        "fernet_key": SecretStr("k" * 44),
+        "fernet_key": SecretStr(Fernet.generate_key().decode()),
     }
     settings = Settings(_env_file=None, **(good | overrides))  # type: ignore[arg-type]
     with pytest.raises(RuntimeError, match=message):
@@ -43,5 +45,5 @@ def test_production_accepts_secure_settings() -> None:
         env="prod",
         base_url="https://hub.example.com",
         secret_key=SecretStr("x" * 48),
-        fernet_key=SecretStr("k" * 44),
+        fernet_key=SecretStr(Fernet.generate_key().decode()),
     ).check_production_ready()

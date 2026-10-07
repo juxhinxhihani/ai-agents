@@ -18,3 +18,8 @@ A repo kit, not a skill. It is the implementation behind the `fullstack-quality-
 | `infra/perf-hub/`, `perf/k6/`, `scripts/k6-run.sh`, `.github/workflows/perf.yml` | `k6-perf-hub` skill `templates/` | Shared k6 to Prometheus to Grafana hub. |
 | `skills.txt` + `scripts/install-skills.sh` | **dropped** | Installs third-party skills from GitHub at HEAD (supply chain risk). Vendor reviewed copies at a pinned commit into `plugins/design` instead, if wanted. |
 | `docs/TOOLING.md` | `fullstack-quality-gate/references/tooling.md` | Researched toolbox with sources. |
+
+## Status (2026-10-07)
+- All 12 `~/skills` folders are identical to their `.skill` zips; folders were used.
+- brandkit-taste, design-taste-frontend, imagegen-frontend-mobile split into SKILL.md (<300 lines) + `references/` without content changes.
+- Kit migrated with fixes: monorepo-aware gate (no subshell, so failures propagate), review freshness check, 20-word commit rule, pinned MCP packages, OSV no-lockfile pass, shellcheck clean, perf workflow shell injection fixed (input via env + allowlist), actions pinned by SHA. `skills.txt` / `install-skills.sh` dropped.

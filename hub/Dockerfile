@@ -20,6 +20,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-install-project
 COPY pyproject.toml uv.lock gunicorn.conf.py alembic.ini ./
 COPY agent_hub ./agent_hub
+COPY cli ./cli
+COPY installer ./installer
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-editable
 

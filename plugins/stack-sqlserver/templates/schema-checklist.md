@@ -1,0 +1,11 @@
+# SQL Server schema review checklist
+- [ ] Table in a domain schema, PascalCase singular, primary key named PK_<Table>
+- [ ] Explicit types, lengths and precision; UTC datetime2(3) or datetimeoffset; decimal for money
+- [ ] NOT NULL unless justified; defaults for audit columns
+- [ ] Foreign keys for every relationship, each FK column indexed
+- [ ] CHECK / UNIQUE constraints for domain rules and natural keys
+- [ ] rowversion for concurrently edited rows
+- [ ] Temporal table or audit strategy for audit-relevant data
+- [ ] Migration idempotent, reversible, expand/migrate/contract followed
+- [ ] Supporting indexes for new query paths; plan reviewed on production-sized data
+- [ ] Permissions granted to the app role only; no sensitive data unencrypted

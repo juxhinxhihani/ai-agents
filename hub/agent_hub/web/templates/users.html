@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, confirm_dialog with context %}
+{% block title %}Users and access{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Users and access</h1><p>Who can sign in, groups, and which catalogs they can read or publish to.</p></div></div>
+{% include "_message.html" %}
+
+<section>
+  <h2 class="mb-16">Users</h2>
+  <form method="post" action="/users/allow" class="panel row mb-16">
+    {{ csrf() }}
+    <div class="field grow"><label for="login">GitHub login</label><input id="login" name="login" type="text" required maxlength="39" autocomplete="off" spellcheck="false"></div>
+    <div class="field grow"><label for="note">Note</label><input id="note" name="note" type="text" maxlength="300" placeholder="e.g. PILS developer"></div>
+    <button class="btn btn-primary self-end" type="submit">{{ icon("users") }}Allow sign-in</button>
+  </form>
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Login</th><th>Status</th><th>Last sign-in</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for login in logins %}
+      {% set u = users.get(login) %}
+      <tr>
+        <td data-label="Login"><code>{{ login }}</code>{% if allowed.get(login) and allowed[login].note %}<div class="muted">{{ allowed[login].note }}</div>{% endif %}</td>
+        <td data-label="Status">
+          {% if login in bootstrap %}<span class="badge badge-accent">bootstrap admin</span>{% elif u and u.is_admin %}<span class="badge badge-accent">admin</span>{% endif %}
+          {% if u and not u.is_active %}<span class="badge badge-danger">deactivated</span>{% elif not u %}<span class="badge">never signed in</span>{% endif %}
+        </td>
+        <td data-label="Last sign-in" class="mono-cell">{{ u.last_login_at.strftime("%Y-%m-%d %H:%M") if u and u.last_login_at else "" }}</td>
+        <td data-label="Actions" class="actions">
+          {% if login != principal.login and login not in bootstrap %}
+          <div class="row justify-end">
+            {% if u %}
+            <form method="post" action="/users/{{ login }}/admin">{{ csrf() }}{% if not u.is_admin %}<input type="hidden" name="make_admin" value="1">{% endif %}<button class="btn btn-sm" type="submit">{{ "Remove admin" if u.is_admin else "Make admin" }}</button></form>
+            {% endif %}
+            <button class="btn btn-sm btn-danger" type="button" data-dialog-open="rm-{{ login }}">Remove</button>
+            {{ confirm_dialog("rm-" ~ login, "Remove " ~ login ~ "?", "They can no longer sign in. All of their sessions and tokens are revoked now.", "/users/" ~ login ~ "/remove", "Remove user") }}
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="section">
+  <h2>Groups</h2>
+  <div class="grid-2">
+    {% for g in groups %}
+    <div class="panel stack">
+      <h3 class="mt-0">{{ g.name }} <code class="muted">{{ g.slug }}</code></h3>
+      <ul class="plain-list">
+        {% for m in members.get(g.id, []) %}
+        <li class="row justify-between"><code>{{ m }}</code><form method="post" action="/groups/{{ g.slug }}/members/{{ m }}/remove">{{ csrf() }}<button class="btn btn-sm btn-link" type="submit">Remove</button></form></li>
+        {% else %}<li class="muted">No members yet.</li>{% endfor %}
+      </ul>
+      <form method="post" action="/groups/{{ g.slug }}/members" class="row">{{ csrf() }}
+        <label class="sr-only" for="member-{{ g.slug }}">GitHub login</label>
+        <input id="member-{{ g.slug }}" name="login" type="text" required placeholder="GitHub login" class="grow">
+        <button class="btn btn-sm" type="submit">Add</button>
+      </form>
+    </div>
+    {% endfor %}
+    <form method="post" action="/groups" class="panel stack">
+      {{ csrf() }}
+      <h3 class="mt-0">New group</h3>
+      <div class="field"><label for="g-name">Name</label><input id="g-name" name="name" type="text" required maxlength="200"></div>
+      <div class="field"><label for="g-slug">Slug</label><input id="g-slug" name="slug" type="text" required pattern="[a-z0-9-]{2,63}"></div>
+      <div><button class="btn" type="submit">Create group</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Catalog access</h2>
+  <p class="muted">Standards catalogs are readable by every user. Grant client catalogs to users or groups.</p>
+  <form method="post" action="/grants" class="panel form-grid mb-16">
+    {{ csrf() }}
+    <div class="field"><label for="grant-catalog">Catalog</label><select id="grant-catalog" name="catalog">{% for c in catalogs %}<option value="{{ c.slug }}">{{ c.slug }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="grant-subject">User or group</label><select id="grant-subject" name="subject">
+      {% for g in groups %}<option value="group:{{ g.slug }}">group: {{ g.slug }}</option>{% endfor %}
+      {% for login, u in users.items() %}<option value="user:{{ login }}">user: {{ login }}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label for="grant-role">Role</label><select id="grant-role" name="role"><option value="reader">reader</option><option value="publisher">publisher</option><option value="admin">admin</option></select></div>
+    <div class="field self-end"><button class="btn btn-primary" type="submit">Grant access</button></div>
+  </form>
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Catalog</th><th>Subject</th><th>Role</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for grant, cat, u, g in grants %}
+      <tr>
+        <td data-label="Catalog"><code>{{ cat.slug }}</code></td>
+        <td data-label="Subject">{% if u %}user <code>{{ u.login }}</code>{% elif g %}group <code>{{ g.slug }}</code>{% else %}team <code>{{ grant.github_team_slug }}</code>{% endif %}</td>
+        <td data-label="Role">{{ grant.role }}</td>
+        <td data-label="Actions" class="actions"><form method="post" action="/grants/{{ grant.id }}/remove">{{ csrf() }}<button class="btn btn-sm btn-danger" type="submit">Remove</button></form></td>
+      </tr>
+    {% else %}<tr><td colspan="4" class="empty">No grants yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

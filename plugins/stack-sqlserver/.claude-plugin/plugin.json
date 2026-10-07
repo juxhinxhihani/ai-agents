@@ -1,0 +1,8 @@
+{
+  "name": "stack-sqlserver",
+  "version": "1.0.0",
+  "description": "SQL Server standards: schema and naming, safe migrations (EF Core or DbUp), performance (indexes, plans, Query Store), security (least privilege, encryption, auditing) and a sqlfluff config.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["sqlserver", "tsql", "database", "migrations"]
+}

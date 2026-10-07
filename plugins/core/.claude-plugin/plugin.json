@@ -1,0 +1,8 @@
+{
+  "name": "core",
+  "version": "1.0.0",
+  "description": "Engineering principles, git rules, quality gate, documentation, observability and performance skills, plus review agents and repo templates.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["standards", "quality-gate", "git", "documentation", "observability"]
+}

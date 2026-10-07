@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, copy_field with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Dashboard</h1><p>Signed in as <code>{{ principal.login }}</code>{% if principal.is_admin %} <span class="badge badge-accent">admin</span>{% endif %}.</p></div>
+  <a class="btn btn-primary" href="/connect">{{ icon("link") }}Connect a client</a>
+</div>
+<div class="grid-3">
+  <a class="panel stat link-panel" href="/catalogs"><span class="muted">Catalogs you can read</span><strong>{{ catalog_count }}</strong></a>
+  <a class="panel stat link-panel" href="/catalogs"><span class="muted">Plugins</span><strong>{{ plugin_count }}</strong></a>
+  <a class="panel stat link-panel" href="/catalogs"><span class="muted">Skills</span><strong>{{ skill_count }}</strong></a>
+</div>
+
+{% if expiring %}
+<section class="section">
+  <h2>Tokens expiring soon</h2>
+  <div class="notice notice-warning">{{ icon("warning") }}<div>
+    {% for t in expiring %}<div><code>{{ t.name }}</code> expires {{ t.expires_at.strftime("%Y-%m-%d") }}{% if t.expires_at < now %} (expired){% endif %}.</div>{% endfor %}
+    <a href="/tokens">Manage tokens</a>
+  </div></div>
+</section>
+{% endif %}
+
+<section class="section">
+  <h2>Quick start for Claude Code</h2>
+  <p class="muted">Install the CLI, sign in once, then let it configure Claude Code.</p>
+  {% set quick %}curl -fsSL {{ settings.base_url }}/install.sh | sh
+agent-hub login
+agent-hub setup-claude{% endset %}
+  {{ copy_field("quick", quick, multiline=True) }}
+</section>
+
+<section class="section">
+  <h2>Your recent activity</h2>
+  {% if activity %}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>When</th><th>Action</th><th>Target</th></tr></thead>
+    <tbody>
+    {% for e in activity %}
+      <tr><td data-label="When" class="mono-cell">{{ e.at.strftime("%Y-%m-%d %H:%M") }}</td><td data-label="Action"><code>{{ e.action }}</code></td><td data-label="Target">{{ e.target_id or "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel empty"><h3>Nothing yet</h3><p>Connect a client or create a token to see activity here.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

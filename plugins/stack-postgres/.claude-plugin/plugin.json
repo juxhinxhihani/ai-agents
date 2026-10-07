@@ -1,0 +1,8 @@
+{
+  "name": "stack-postgres",
+  "version": "1.0.0",
+  "description": "PostgreSQL standards: snake_case schema with timestamptz and UUIDv7, lock-safe migrations, EXPLAIN-driven performance, roles, RLS, TLS and backups with PITR, plus a sqlfluff config.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["postgres", "postgresql", "database", "migrations"]
+}
