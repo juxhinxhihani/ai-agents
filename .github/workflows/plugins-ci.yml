@@ -1,0 +1,37 @@
+name: plugins-ci
+
+on:
+  pull_request:
+    paths: ["plugins/**", "client-template/**", "scripts/check_plugins.py", ".github/workflows/plugins-*.yml"]
+  push:
+    branches: [main]
+    paths: ["plugins/**", "client-template/**"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - name: Install Claude Code CLI (validator only, no login needed)
+        run: npm install -g @anthropic-ai/claude-code@2.1.292
+      - name: Official validator
+        run: |
+          claude plugin validate ./plugins
+          for d in plugins/*/ client-template/plugin/; do claude plugin validate "./$d"; done
+      - name: Manifests, SKILL.md frontmatter and size, hook pipe tests
+        run: python3 scripts/check_plugins.py plugins/* client-template/plugin
+      - name: shellcheck
+        run: find plugins client-template scripts -name '*.sh' -print0 | xargs -0 shellcheck -S warning
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

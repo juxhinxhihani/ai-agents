@@ -615,6 +615,9 @@ def cmd_init_repo(args: argparse.Namespace) -> int:
     old = settings_path.read_text() if settings_path.exists() else ""
     current = json.loads(old) if old.strip() else {}
     merged = merge_claude_settings(current, url, catalogs, "agent-hub-token", enable)
+    if args.cloud_sync:
+        script, content = add_cloud_sync(merged, root, url, catalogs)
+        changes.append((script, script.read_text() if script.exists() else "", content))
     changes.append((settings_path, old, json.dumps(merged, indent=2) + "\n"))
     block = (
         core_template(url, "CLAUDE.md")
@@ -637,9 +640,60 @@ def cmd_init_repo(args: argparse.Namespace) -> int:
     for path, _, after in pending:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(after)
+        if path.suffix == ".sh":
+            path.chmod(0o755)
         print("Wrote %s" % path.relative_to(root))
     print("Review with `git diff`, then commit. Teammates get the plugins after trusting the folder in Claude Code.")
     return 0
+
+
+CLOUD_SYNC = """#!/bin/sh
+# Agent Hub cloud sync (written by `agent-hub init-repo --cloud-sync`).
+# Runs only in claude.ai/code cloud sessions: downloads the hub skill bundles into .claude/skills/
+# and asks Claude Code to reload skills. Locally, plugins from the hub marketplace already provide them.
+# Needs: network access to the hub host, and either an API credential for that host (Pro/Max cloud
+# environments attach it automatically) or AGENT_HUB_TOKEN in the environment.
+[ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
+HUB="${AGENT_HUB_URL:-%(url)s}"
+CATALOGS="%(catalogs)s"
+DEST="${CLAUDE_PROJECT_DIR:-.}/.claude/skills"
+TMP="$(mktemp -d)"
+mkdir -p "$DEST"
+for c in $CATALOGS; do
+  if [ -n "$AGENT_HUB_TOKEN" ]; then
+    curl -fsS -H "Authorization: Bearer $AGENT_HUB_TOKEN" "$HUB/skills/$c/bundle.zip" -o "$TMP/$c.zip" || continue
+  else
+    curl -fsS "$HUB/skills/$c/bundle.zip" -o "$TMP/$c.zip" || continue
+  fi
+  mkdir -p "$TMP/$c" && python3 -m zipfile -e "$TMP/$c.zip" "$TMP/$c" 2>/dev/null || continue
+  for dir in "$TMP/$c"/*/; do
+    name="$(basename "$dir")"
+    target="$DEST/$name"
+    if [ -e "$target" ] && [ ! -f "$target/.agent-hub" ]; then continue; fi
+    rm -rf "$target" && cp -R "$dir" "$target" && echo "$c" > "$target/.agent-hub"
+    grep -qx ".claude/skills/$name/" "${CLAUDE_PROJECT_DIR:-.}/.git/info/exclude" 2>/dev/null \\
+      || echo ".claude/skills/$name/" >> "${CLAUDE_PROJECT_DIR:-.}/.git/info/exclude" 2>/dev/null || true
+  done
+done
+rm -rf "$TMP"
+printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","reloadSkills":true}}\\n'
+exit 0
+"""
+
+
+def add_cloud_sync(settings: dict[str, Any], root: Path, url: str, catalogs: list[str]) -> tuple[Path, str]:
+    script = root / ".claude" / "hooks" / "agent-hub-cloud-sync.sh"
+    content = CLOUD_SYNC % {"url": url, "catalogs": " ".join(catalogs)}
+    command = '"$CLAUDE_PROJECT_DIR"/.claude/hooks/agent-hub-cloud-sync.sh'
+    hooks = settings.setdefault("hooks", {}).setdefault("SessionStart", [])
+    if not any(h.get("command") == command for m in hooks for h in m.get("hooks", [])):
+        hooks.append(
+            {
+                "matcher": "startup|resume|clear|compact",
+                "hooks": [{"type": "command", "command": command, "timeout": 120}],
+            }
+        )
+    return script, content
 
 
 # --------------------------------------------------------------------------- push-claude-skills
@@ -718,6 +772,11 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("init-repo", help="wire a repository: .claude/settings.json, CLAUDE.md, AGENTS.md")
     s.add_argument("path", nargs="?", default=".")
     s.add_argument("--client", help="client slug, e.g. pils")
+    s.add_argument(
+        "--cloud-sync",
+        action="store_true",
+        help="add a SessionStart hook that loads hub skills in claude.ai/code cloud sessions",
+    )
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--yes", action="store_true")
     s.set_defaults(func=cmd_init_repo)

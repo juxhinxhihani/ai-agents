@@ -1,0 +1,18 @@
+# Automatic HTTPS (Let's Encrypt). Point both DNS records at the VPS first.
+{$GRAFANA_DOMAIN} {
+	reverse_proxy grafana:3000
+}
+
+{$PERF_DOMAIN} {
+	# Only the remote-write endpoint is exposed, protected by basic auth.
+	@write path /api/v1/write
+	handle @write {
+		basic_auth {
+			{$K6_WRITE_USER} {$K6_WRITE_HASH}
+		}
+		reverse_proxy prometheus:9090
+	}
+	handle {
+		respond "not found" 404
+	}
+}

@@ -1,0 +1,7 @@
+{
+  "name": "client-example",
+  "version": "0.1.0",
+  "description": "Client-specific context, standards and compliance rules for EXAMPLE. Overrides stack and core plugins where they conflict.",
+  "author": { "name": "Juxhin Xhihani" },
+  "keywords": ["client"]
+}

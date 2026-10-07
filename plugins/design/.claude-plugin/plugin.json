@@ -1,0 +1,8 @@
+{
+  "name": "design",
+  "version": "1.0.0",
+  "description": "Brand and visual design skills: brand-kit boards and logo systems, premium mobile app screen concepts.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["design", "brand", "mobile", "image-generation"]
+}

@@ -1,0 +1,33 @@
+name: plugins-release
+
+# Tag a release as <plugin>/v<semver>, e.g. core/v1.0.0. The version must match plugin.json.
+on:
+  push:
+    tags: ["*/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugins-release-${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: plugins
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve plugin and version from the tag
+        id: tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PLUGIN="${TAG%%/v*}"; VERSION="${TAG#*/v}"
+          [ -d "plugins/$PLUGIN" ] || { echo "No plugins/$PLUGIN"; exit 1; }
+          echo "plugin=$PLUGIN" >> "$GITHUB_OUTPUT"; echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Check before publishing
+        run: python3 scripts/check_plugins.py "plugins/${{ steps.tag.outputs.plugin }}"
+      - name: Publish to Agent Hub (standards catalog)
+        env:
+          AGENT_HUB_URL: ${{ vars.AGENT_HUB_URL }}
+          AGENT_HUB_PUBLISH_TOKEN: ${{ secrets.AGENT_HUB_PUBLISH_TOKEN }}
+        run: scripts/publish_plugin.sh "plugins/${{ steps.tag.outputs.plugin }}" standards "${{ steps.tag.outputs.version }}"

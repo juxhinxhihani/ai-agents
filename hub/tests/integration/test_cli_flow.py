@@ -1,7 +1,9 @@
 """The real CLI against a live hub: device login, refresh, setup-claude, setup-codex, init-repo, push-claude-skills."""
 
 import json
+import os
 import socket
+import subprocess
 import threading
 import time
 from collections.abc import Iterator
@@ -172,6 +174,24 @@ def test_cli_end_to_end(
     assert project["extraKnownMarketplaces"]["agent-hub-standards"]["source"]["headersHelper"] == "agent-hub-token"
     assert cli.main(["init-repo", str(repo), "--client", "pils", "--yes"]) == 0
     assert "already up to date" in capsys.readouterr().out
+
+    # --cloud-sync adds a hook that, in a cloud session, pulls hub skills into .claude/skills and reloads them.
+    assert cli.main(["init-repo", str(repo), "--client", "pils", "--cloud-sync", "--yes"]) == 0
+    hook = repo / ".claude" / "hooks" / "agent-hub-cloud-sync.sh"
+    project = json.loads((repo / ".claude" / "settings.json").read_text())
+    assert any("agent-hub-cloud-sync.sh" in h["command"] for m in project["hooks"]["SessionStart"] for h in m["hooks"])
+    (repo / ".git" / "info").mkdir(parents=True)
+    env = {"PATH": os.environ["PATH"], "CLAUDE_PROJECT_DIR": str(repo), "AGENT_HUB_TOKEN": cli.access_token(live_hub)}
+    assert (
+        subprocess.run(["sh", str(hook)], env=env, capture_output=True, text=True, check=True).stdout == ""
+    )  # local: no-op
+    out = subprocess.run(
+        ["sh", str(hook)], env=env | {"CLAUDE_CODE_REMOTE": "true"}, capture_output=True, text=True, check=True
+    ).stdout
+    assert json.loads(out)["hookSpecificOutput"]["reloadSkills"] is True
+    assert (repo / ".claude" / "skills" / "client-context" / "SKILL.md").exists()
+    assert (repo / ".claude" / "skills" / "git-branch-commit-conventions" / ".agent-hub").exists()
+    assert ".claude/skills/client-context/" in (repo / ".git" / "info" / "exclude").read_text()
 
     # logout revokes the refresh token server-side.
     assert cli.main(["logout"]) == 0

@@ -1,0 +1,52 @@
+# >>> quality-kit (managed by fullstack-repo-setup — do not edit inside) >>>
+# Gate output: summaries, code review, frontend test report, scan results
+reports/
+*.sarif
+sbom*.json
+*.cdx.json
+
+# Test & coverage output
+coverage/
+htmlcov/
+.nyc_output/
+coverage.xml
+coverage.out
+*.lcov
+junit*.xml
+test-results/
+TestResults/
+.pytest_cache/
+
+# Playwright
+playwright-report/
+blob-report/
+playwright/.cache/
+.playwright-mcp/
+
+# API & performance runs
+newman/
+perf/k6/results/
+k6-*.json
+k6-*.log
+k6-*.meta
+
+# Scanner caches
+.scannerwork/
+.trivycache/
+.semgrep/
+
+# Word/Office temp files and render checks (the .docx docs themselves ARE committed)
+~$*.docx
+.~lock.*#
+docs/word/*.pdf
+docs/word/*.jpg
+
+# Secrets & local agent settings
+.env
+.env.*
+!.env.example
+infra/perf-hub/.env
+.claude/settings.local.json
+CLAUDE.local.md
+*.local.md
+# <<< quality-kit <<<

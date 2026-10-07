@@ -1,0 +1,31 @@
+name: perf
+on:
+  schedule: [{ cron: "17 2 * * *" }]   # nightly load test
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "k6 script"
+        type: choice
+        options: [load, smoke]
+        default: load
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: grafana/setup-k6-action@43b9fc21641a76002687994433dd586f56e791b1 # v1.2.2
+      - name: Run k6 and push to the perf hub
+        env:
+          SCRIPT: ${{ inputs.script || 'load' }}   # passed via env, never interpolated into the shell
+          PERF_BASE_URL: ${{ vars.STAGING_URL }}
+          K6_HUB_URL: ${{ vars.K6_HUB_URL }}
+          K6_HUB_USER: ${{ secrets.K6_HUB_USER }}
+          K6_HUB_PASSWORD: ${{ secrets.K6_HUB_PASSWORD }}
+        run: |
+          case "$SCRIPT" in load|smoke) ;; *) echo "unknown script" >&2; exit 1;; esac
+          ./scripts/k6-run.sh "$SCRIPT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with: { name: k6-report, path: reports/latest/ }
