@@ -16,7 +16,7 @@
   ("/apps", "plugs-connected", "Connected apps"),
   ("/connect", "link", "Connect"),
 ] %}
-{% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log")] %}
+{% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log"), ("/status", "shield-check", "Status")] %}
 {% macro nav_links() -%}
   {% for href, ic, label in nav %}
   <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ icon(ic) }}{{ label }}</a>
