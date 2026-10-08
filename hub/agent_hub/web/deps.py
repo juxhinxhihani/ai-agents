@@ -1,6 +1,8 @@
 """Shared request dependencies: DB session, settings, web principal, CSRF, templates."""
 
+import hashlib
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote, urlsplit
 
@@ -16,7 +18,21 @@ from agent_hub.config import Settings
 from agent_hub.security.crypto import constant_time_equals
 
 TEMPLATES_DIR = __file__.rsplit("/", 1)[0] + "/templates"
+STATIC_DIR = Path(__file__).parent / "static"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
+
+
+def _asset_version() -> str:
+    """Short hash of the app's own CSS and JS, appended to their URLs so a deploy is never served from a stale cache."""
+    digest = hashlib.sha256()
+    for name in ("app.css", "app.js", "icons.svg"):
+        path = STATIC_DIR / name
+        if path.exists():
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
+
+
+templates.env.globals["asset_v"] = _asset_version()
 
 
 class LoginRequired(Exception):

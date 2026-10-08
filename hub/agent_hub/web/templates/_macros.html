@@ -1,5 +1,5 @@
 {% macro icon(name, label=None) -%}
-<svg class="icon" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}><use href="/static/icons.svg#i-{{ name }}"></use></svg>
+<svg class="icon" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}><use href="/static/icons.svg?v={{ asset_v }}#i-{{ name }}"></use></svg>
 {%- endmacro %}
 
 {% macro copy_field(id, value, multiline=False) -%}

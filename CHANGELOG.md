@@ -4,6 +4,9 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Fixed (stale styles after deploys)
+- CSS, JS and icon URLs carry a content hash (`?v=`), so a deploy is never shown with a cached old stylesheet; the sidebar account area stays visible while scrolling (also a `100vh` fallback for browsers without `dvh`).
+
 ### Changed (sidebar)
 - Navigation grouped into Browse, Insights, Your work and Admin; the desktop link list scrolls while the account area stays pinned; theme is a three-button switch; the mobile menu scrolls, has larger tap targets, includes theme and Sign out, and closes on Escape or an outside tap.
 
