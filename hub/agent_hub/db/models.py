@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -193,6 +194,20 @@ class PluginItem(Base):
             persisted=True,
         ),
     )
+
+
+class UsageDaily(Base):
+    """How often a skill, agent, command or plugin was fetched, per day and channel. Counts only: no user data."""
+
+    __tablename__ = "usage_daily"
+    day: Mapped[Any] = mapped_column(Date, primary_key=True)
+    catalog: Mapped[str] = mapped_column(String(80), primary_key=True)
+    plugin: Mapped[str] = mapped_column(String(80), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)  # skill, agent, command, plugin
+    name: Mapped[str] = mapped_column(String(120), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(20), primary_key=True)  # mcp, archive, download
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    last_at: Mapped[datetime] = _ts(default_now=True)
 
 
 class Pin(Base):

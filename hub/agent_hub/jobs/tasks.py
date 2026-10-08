@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from agent_hub.auth import users as user_service
 from agent_hub.auth.github import GitHubProvider, IdentityError
+from agent_hub.catalogs import usage
 from agent_hub.config import Settings
 from agent_hub.db.models import (
     AuditEvent,
@@ -22,6 +23,7 @@ from agent_hub.db.models import (
     OAuthDeviceCode,
     OAuthToken,
     RateLimitWindow,
+    UsageDaily,
     User,
     WebSession,
 )
@@ -106,6 +108,7 @@ async def cleanup(db: AsyncSession) -> dict[str, int]:
             or_(WebSession.expires_at < now, WebSession.revoked_at < now - timedelta(days=30))
         ),
         "rate_limits": delete(RateLimitWindow).where(RateLimitWindow.window_start < now - timedelta(days=1)),
+        "usage": delete(UsageDaily).where(UsageDaily.day < (now - timedelta(days=usage.RETENTION_DAYS)).date()),
         "audit": delete(AuditEvent).where(AuditEvent.at < now - AUDIT_RETENTION),
     }.items():
         result = await db.execute(stmt)

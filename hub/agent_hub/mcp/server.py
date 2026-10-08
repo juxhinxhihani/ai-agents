@@ -25,7 +25,7 @@ from starlette.types import Receive, Scope, Send
 from agent_hub import __version__
 from agent_hub.auth.principal import SCOPE_DRAFTS, SCOPE_MCP, Action, Principal, authorize
 from agent_hub.auth.resource import authenticate, require
-from agent_hub.catalogs import drafts, service
+from agent_hub.catalogs import drafts, service, usage
 from agent_hub.catalogs.service import CurrentPlugin
 from agent_hub.catalogs.storage import Storage
 from agent_hub.catalogs.zipcheck import parse_frontmatter
@@ -197,6 +197,7 @@ class Ctx:
     principal: Principal
     storage: Storage
     settings: Settings
+    sessionmaker: async_sessionmaker[AsyncSession]
 
     async def current(self, catalog: str | None) -> list[CurrentPlugin]:
         readable = self.principal.readable_catalogs()
@@ -291,6 +292,7 @@ async def tool_get_skill(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
     content = service.read_text(c.storage, cur.version, item.path) or ""
     files = [p[len(folder) + 1 :] for p in service.list_files(c.storage, cur.version, folder) if p != item.path]
     footer = f"\n\n---\nExtra files (load with get_skill_file): {', '.join(files)}" if files else ""
+    await usage.record(c.sessionmaker, cur.catalog.slug, cur.plugin.name, "skill", item.name, "mcp")
     return _text(content + footer)
 
 
@@ -329,6 +331,7 @@ async def tool_get_instructions(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
 
 async def _get_kind(c: Ctx, a: dict[str, Any], kind: str, key: str) -> t.CallToolResult:
     cur, item = await c.item(a["plugin"], kind, a[key], a.get("catalog"))
+    await usage.record(c.sessionmaker, cur.catalog.slug, cur.plugin.name, kind, item.name, "mcp")
     return _text(service.read_text(c.storage, cur.version, item.path) or item.body)
 
 
@@ -479,7 +482,7 @@ def build_server(app: FastAPI) -> Server[Any]:
             raise ToolError("not authenticated")
         sessionmaker: async_sessionmaker[AsyncSession] = app.state.sessionmaker
         async with sessionmaker() as db:
-            yield Ctx(db, principal, app.state.storage, app.state.settings)
+            yield Ctx(db, principal, app.state.storage, app.state.settings, sessionmaker)
 
     async def list_tools(_: ServerRequestContext[Any], __: t.PaginatedRequestParams | None) -> t.ListToolsResult:
         return t.ListToolsResult(tools=TOOLS + DRAFT_TOOLS if can_draft(current_principal.get()) else TOOLS)

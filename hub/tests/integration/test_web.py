@@ -43,6 +43,7 @@ def skill_file(
         "/catalogs/standards",
         "/inbox",
         "/search",
+        "/usage",
         "/tokens",
         "/apps",
         "/users",
@@ -302,3 +303,20 @@ def test_search_finds_current_items_and_respects_access(
     login(client, github, "alice")
     other = client.get("/search", params={"q": "tuning"})
     assert "pg-tuning" in other.text and "hidden-tuning" not in other.text
+
+
+def test_usage_counts_archive_downloads_and_lists_unused_skills(admin: TestClient, db: Db) -> None:
+    token = pat(db, "admin1", ["catalog:publish", "catalog:read"], admin=True)
+    resp = admin.post(
+        "/api/publish",
+        headers=auth(token),
+        data={"catalog": "standards"},
+        files={"file": ("p.zip", plugin_zip("usage-demo", skills=("never-used",)))},
+    )
+    assert resp.status_code == 201, resp.text
+    for _ in range(2):
+        assert admin.get("/p/standards/usage-demo/1.0.0.zip", headers=auth(token)).status_code == 200
+    page = admin.get("/usage", params={"days": 7})
+    assert page.status_code == 200
+    assert "usage-demo" in page.text and "never-used" in page.text
+    assert db.sql("SELECT sum(count) FROM usage_daily WHERE plugin = 'usage-demo'")[0][0] == 2
