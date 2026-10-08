@@ -24,6 +24,28 @@
 </dl>
 
 <section class="section">
+  <h2>Skill check</h2>
+  {% if findings %}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Level</th><th>Rule</th><th>Where</th><th>What to fix</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr>
+        <td data-label="Level"><span class="badge{% if f.severity == 'blocker' %} badge-accent{% endif %}">{{ f.severity }}</span></td>
+        <td data-label="Rule"><code>{{ f.rule }}</code></td>
+        <td data-label="Where" class="mono">{{ f.path }}{% if f.line %}:{{ f.line }}{% endif %}</td>
+        <td data-label="What to fix">{{ f.message }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if findings | selectattr("severity", "equalto", "blocker") | list %}<p class="muted">Blockers must be fixed before this skill can be added to a plugin. Edit the files, save a new draft and review again.</p>{% endif %}
+  {% else %}
+  <div class="panel"><div class="row">{{ icon("check") }}<span>No problems found: trigger wording, size, structure and secrets all look fine.</span></div></div>
+  {% endif %}
+</section>
+
+<section class="section">
   <h2>Files</h2>
   <div class="file-list">
   {% for f in files %}

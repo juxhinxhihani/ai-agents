@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, update
 from agent_hub.auth import tokens as token_service
 from agent_hub.auth import users as user_service
 from agent_hub.auth.principal import ALL_SCOPES, SCOPE_ADMIN, SCOPE_DESCRIPTIONS, Action, Principal, authorize
-from agent_hub.catalogs import marketplace, service, skill_upload
+from agent_hub.catalogs import marketplace, service, skill_lint, skill_upload
 from agent_hub.catalogs.routes import storage_of
 from agent_hub.catalogs.service import SLUG_RE
 from agent_hub.catalogs.zipcheck import MAX_ZIP_BYTES, ArchiveError
@@ -75,6 +75,11 @@ MESSAGES = {
 def _message(request: Request) -> tuple[str, str] | None:
     key = request.query_params.get("msg", "")
     return MESSAGES.get(key)
+
+
+def _describe(finding: skill_lint.Finding) -> str:
+    where = f" ({finding.path}:{finding.line})" if finding.line else ""
+    return f"{finding.message}{where}"
 
 
 def back(path: str, msg: str) -> RedirectResponse:
@@ -308,6 +313,8 @@ async def add_skill(
         raise HTTPException(404)
     try:
         skill = skill_upload.read_skill(await file.read(skill_upload.MAX_SKILL_BYTES + 1))
+        if found := skill_lint.blockers(skill_lint.lint(skill)):
+            raise ArchiveError("; ".join(_describe(f) for f in found))
         new_version = skill_upload.next_version(versions, "patch" if bump == "patch" else "minor")
         data = skill_upload.with_skill(
             storage_of(request).get(base.storage_key), base.root_prefix, skill, new_version, user.login

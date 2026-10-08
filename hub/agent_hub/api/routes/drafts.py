@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from agent_hub.auth.principal import SCOPE_DRAFTS, Action
 from agent_hub.auth.resource import authenticate, require
-from agent_hub.catalogs import drafts, skill_upload
+from agent_hub.catalogs import drafts, skill_lint, skill_upload
 from agent_hub.catalogs.zipcheck import ArchiveError
 from agent_hub.db.models import SkillDraft
 from agent_hub.security import audit, ratelimit
@@ -30,8 +30,17 @@ class DraftOut(BaseModel):
     review_url: str
 
 
+class FindingOut(BaseModel):
+    severity: str
+    rule: str
+    message: str
+    path: str
+    line: int | None
+
+
 class SavedOut(DraftOut):
     status: str
+    findings: list[FindingOut] = []
 
 
 def _out(draft: SkillDraft, base_url: str) -> DraftOut:
@@ -83,4 +92,5 @@ async def save_draft(
         target_id=skill.name,
         meta={"via": "api", "status": saved.status, "files": len(skill.files)},
     )
-    return SavedOut(**out.model_dump(), status=saved.status)
+    findings = [FindingOut(**vars(f)) for f in skill_lint.lint(skill)]
+    return SavedOut(**out.model_dump(), status=saved.status, findings=findings)

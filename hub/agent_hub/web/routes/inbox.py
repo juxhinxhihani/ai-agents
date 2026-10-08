@@ -9,13 +9,13 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from agent_hub.auth.principal import Action, Principal, authorize
-from agent_hub.catalogs import drafts, service, skill_upload
+from agent_hub.catalogs import drafts, service, skill_lint, skill_upload
 from agent_hub.catalogs.routes import storage_of
 from agent_hub.catalogs.zipcheck import ArchiveError
 from agent_hub.db.models import Catalog, OAuthClient, Plugin, SkillDraft
 from agent_hub.security import audit
 from agent_hub.web.deps import CSRF, DB, WebUser, render
-from agent_hub.web.routes.pages import MESSAGES, back
+from agent_hub.web.routes.pages import MESSAGES, _describe, back
 
 router = APIRouter(tags=["web"], include_in_schema=False)
 
@@ -99,6 +99,7 @@ async def draft_page(draft_id: uuid.UUID, request: Request, db: DB, user: WebUse
         {
             "draft": draft,
             "files": files,
+            "findings": skill_lint.lint(skill),
             "client": (await _client_names(db, [draft])).get(draft.client_id or ""),
             "sources": SOURCE_LABELS,
             "targets": await _targets(db, user),
@@ -178,6 +179,9 @@ async def promote_drafts(
     if cat is None:
         raise HTTPException(404)
     names = [d.name for d in selected]
+    for d in selected:
+        if found := skill_lint.blockers(skill_lint.lint(drafts.files_of(d))):
+            return _rejected(request, f"{d.name} cannot be added yet", "; ".join(_describe(f) for f in found))
     try:
         if creating:
             result = await drafts.promote_new(
