@@ -22,11 +22,13 @@
 {% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log"), ("/status", "shield-check", "Status")] %}
 {% macro nav_links() -%}
   {% for href, ic, label in nav %}
+  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href (href comes from the fixed nav lists above, never from user input) #}
   <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ icon(ic) }}{{ label }}</a>
   {% endfor %}
   {% if current_user and current_user.is_admin %}
   <div class="nav-label">Admin</div>
   {% for href, ic, label in admin_nav %}
+  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href (href comes from the fixed nav lists above, never from user input) #}
   <a href="{{ href }}"{% if path.startswith(href) %} aria-current="page"{% endif %}>{{ icon(ic) }}{{ label }}</a>
   {% endfor %}
   {% endif %}

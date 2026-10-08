@@ -205,7 +205,8 @@ def http(
         raise CliError("refusing non-HTTP URL: %s" % url)
     req = urllib.request.Request(url, data=payload, method=method, headers=hdrs)  # noqa: S310
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosec B310
+        # scheme is limited to http(s) above, so file:// and other schemes cannot reach urlopen
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosec B310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             return resp.status, resp.read(), {k.lower(): v for k, v in resp.headers.items()}
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(), {k.lower(): v for k, v in exc.headers.items()}

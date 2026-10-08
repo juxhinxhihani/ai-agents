@@ -1,0 +1,53 @@
+diff --git a/.github/workflows/hub-ci.yml b/.github/workflows/hub-ci.yml
+index 78954fb..9b5f722 100644
+--- a/.github/workflows/hub-ci.yml
++++ b/.github/workflows/hub-ci.yml
+@@ -2,10 +2,10 @@ name: hub-ci
+ 
+ on:
+   pull_request:
+-    paths: ["hub/**", ".github/workflows/hub-ci.yml", ".github/workflows/hub-release.yml"]
++    paths: ["hub/**", "scripts/security-scan.sh", ".github/workflows/hub-ci.yml", ".github/workflows/hub-release.yml"]
+   push:
+     branches: [main]
+-    paths: ["hub/**", ".github/workflows/hub-ci.yml"]
++    paths: ["hub/**", "scripts/security-scan.sh", ".github/workflows/hub-ci.yml"]
+ 
+ permissions:
+   contents: read
+@@ -90,6 +90,26 @@ jobs:
+           ignore-unfixed: true
+           exit-code: "1"
+ 
++  scans:
++    # Same script that gates deploys on the server: gitleaks, semgrep, bandit, pip-audit, trivy, hadolint, shellcheck, OSV.
++    runs-on: ubuntu-24.04
++    defaults:
++      run:
++        working-directory: .
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          fetch-depth: 0
++      - name: Build image for the image scan
++        run: docker build -t agent-hub:ci hub
++      - run: scripts/security-scan.sh --image agent-hub:ci
++      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
++        if: always()
++        with:
++          name: security-reports
++          path: reports/security/
++          retention-days: 14
++
+   image:
+     runs-on: ubuntu-24.04
+     steps:
+@@ -134,7 +154,7 @@ jobs:
+ 
+   ci-ok:
+     if: always()
+-    needs: [lint, test, security, image]
++    needs: [lint, test, security, scans, image]
+     runs-on: ubuntu-24.04
+     defaults:
+       run:

@@ -4,6 +4,13 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (pages, quality and security gate)
+- Pages: Search (`/search`), What's new (`/whats-new`), Usage (`/usage`, migration `0003`), Quality (`/quality`), plugin version comparison (`/catalogs/{catalog}/{plugin}/diff`) and an admin Status page (`/status`).
+- Skill checker (`skill_lint`): blocks leaked secrets, warns on weak descriptions, size, personal paths and injection phrases; shown in the Inbox, returned by the draft API.
+- Plugin `ai-engineering` 1.0.0: `writing-skills`, `agent-design`, `mcp-server-design`, `prompt-evals`, `llm-app-safety`, two review agents and two commands.
+- `scripts/security-scan.sh` (gitleaks, semgrep, bandit, pip-audit, trivy files and image, hadolint, shellcheck, osv-scanner, optional ZAP) used by `hub/deploy/deploy-local.sh` (the CI job `scans` is prepared in `docs/ci/hub-ci-scans.patch`, not yet applied), which now blocks on failures and appends a row to `docs/deployments.md`.
+- `hub/deploy/deploy-local.sh` and `docker-compose.local.yml` for building and deploying from the host; nightly encrypted backups enabled on the server.
+
 ### Added (frontend plugin and brainstorming)
 - `plugins/frontend` 1.0.0 (standards catalog): `react-microfrontend` skill for React micro-frontends mounted by a portal shell through single-spa (global rules plus 13 folder rules as references; app and package names are placeholders; no styling library prescribed) and `/frontend:setup-microfrontend` to write `AGENTS.md`, `CLAUDE.md` and `.claude/rules` into a micro-frontend repo.
 - core 1.1.0: `brainstorming` skill (user-invoked only), adapted from obra/superpowers (MIT) without the browser visual companion; the SessionStart hook skips user-invoked skills.

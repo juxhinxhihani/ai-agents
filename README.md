@@ -135,6 +135,9 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 7. `git tag v1.0.0 && git push origin v1.0.0` (build, push, deploy with rollback), then tag each plugin `core/v1.0.0`, `stack-dotnet/v1.0.0`, ...
 8. Check `https://agents.ai.codalhub.com/ready` returns `"status":"ok"`.
 
+## Security scans and release records
+`scripts/security-scan.sh [--image <tag>]` runs gitleaks, semgrep, bandit, pip-audit, trivy (files and image), hadolint, shellcheck and osv-scanner with Docker only; CI can run the same script: the job is prepared as `docs/ci/hub-ci-scans.patch` and needs a token with the `workflow` scope to be applied (`git apply docs/ci/hub-ci-scans.patch`). `hub/deploy/deploy-local.sh` runs it before every server deployment, blocks on findings and appends a row to [docs/deployments.md](docs/deployments.md). Every change also gets a record in `docs/changes/` that `scripts/docs-append.py` appends to the two Word documents.
+
 ## Repository layout
 | Path | What |
 |---|---|
