@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}What's new{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>What's new</h1><p>Recent plugin releases in your catalogs. Claude Code installs set up with auto-update pick these up the next time they start.</p></div></div>
+{% if releases %}
+<div class="stack">
+  {% for r in releases %}
+  <article class="panel stack">
+    <div class="row">
+      <h2 class="mt-0"><a href="/catalogs/{{ r.catalog }}/{{ r.plugin }}">{{ r.plugin }}</a> <span class="mono">{{ r.version }}</span></h2>
+      <span class="muted mono">{{ r.catalog }} · {{ r.published_at.strftime("%Y-%m-%d %H:%M") }}</span>
+    </div>
+    {% if r.notes %}<pre class="code" tabindex="0" aria-label="Release notes for {{ r.plugin }} {{ r.version }}">{{ r.notes }}</pre>{% else %}<p class="muted">No release notes in the changelog.</p>{% endif %}
+    {% if r.has_previous %}<div><a class="btn btn-sm" href="/catalogs/{{ r.catalog }}/{{ r.plugin }}/diff?new={{ r.version }}">{{ icon("arrow-right") }}See file changes</a></div>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty"><h3>No releases yet</h3><p>Published plugin versions appear here.</p></div>
+{% endif %}
+{% endblock %}
