@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Skill quality{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Skill quality</h1><p>The skill checker run over every skill in the current plugin versions you can read: trigger wording, size, structure and leaked secrets.</p></div></div>
+{% if reports %}
+<p><strong>{{ clean }}</strong> of {{ reports | length }} skills have no blockers or warnings.</p>
+<div class="table-wrap"><table class="stack-mobile">
+  <thead><tr><th>Skill</th><th>Plugin</th><th class="num">Blockers</th><th class="num">Warnings</th><th class="num">Notes</th></tr></thead>
+  <tbody>
+  {% for r in reports %}
+    <tr>
+      <td data-label="Skill"><strong>{{ r.name }}</strong></td>
+      <td data-label="Plugin"><a href="/catalogs/{{ r.catalog }}/{{ r.plugin }}">{{ r.plugin }}</a> <span class="muted mono">{{ r.version }} · {{ r.catalog }}</span></td>
+      <td data-label="Blockers" class="num">{% if r.blockers %}<span class="badge badge-danger">{{ r.blockers }}</span>{% else %}0{% endif %}</td>
+      <td data-label="Warnings" class="num">{% if r.warnings %}<span class="badge badge-accent">{{ r.warnings }}</span>{% else %}0{% endif %}</td>
+      <td data-label="Notes" class="num">{{ r.notes }}</td>
+    </tr>
+    {% if r.findings %}
+    <tr><td colspan="5">
+      <details class="file"><summary>{{ r.findings | length }} finding{{ "s" if r.findings | length != 1 }} in {{ r.name }}</summary>
+        <ul>{% for f in r.findings %}<li><span class="badge{% if f.severity == 'blocker' %} badge-danger{% endif %}">{{ f.severity }}</span> <code>{{ f.rule }}</code> <span class="mono">{{ f.path }}{% if f.line %}:{{ f.line }}{% endif %}</span> {{ f.message }}</li>{% endfor %}</ul>
+      </details>
+    </td></tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="panel empty"><h3>No skills yet</h3><p>Skills in published plugins appear here.</p></div>
+{% endif %}
+{% endblock %}

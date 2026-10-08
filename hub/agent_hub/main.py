@@ -36,7 +36,7 @@ from agent_hub.security.headers import SecurityHeadersMiddleware
 from agent_hub.security.request_context import RequestContextMiddleware
 from agent_hub.web.deps import LoginRequired, login_redirect_url, render
 from agent_hub.web.routes import auth as auth_routes
-from agent_hub.web.routes import health, inbox, install, pages, search, status, usage, diff, whats_new
+from agent_hub.web.routes import health, inbox, install, pages, search, status, usage, diff, quality, whats_new
 
 log = get_logger(__name__)
 STATIC_DIR = Path(__file__).parent / "web" / "static"
@@ -151,4 +151,5 @@ def create_app(
     app.include_router(usage.router)
     app.include_router(diff.router)
     app.include_router(whats_new.router)
+    app.include_router(quality.router)
     return app

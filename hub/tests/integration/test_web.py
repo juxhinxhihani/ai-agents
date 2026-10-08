@@ -45,6 +45,7 @@ def skill_file(
         "/search",
         "/usage",
         "/whats-new",
+        "/quality",
         "/tokens",
         "/apps",
         "/users",
