@@ -1,0 +1,16 @@
+# Override for hosts that build the image locally instead of pulling from GHCR (no CI deploy).
+# Used by deploy-local.sh: docker compose -f docker-compose.yml -f docker-compose.local.yml ...
+# Set in /opt/agent-hub/.env: HUB_IMAGE=agent-hub, BACKUP_IMAGE=agent-hub-backup, HUB_TAG=local.
+# `proxy` joins the network of the existing nginx container so it can reach the hub by name
+# (proxy_pass http://agent-hub-hub-1:8000). Change PROXY_NETWORK if your nginx uses another network.
+services:
+  hub:
+    pull_policy: never
+    networks: [internal, egress, proxy]
+  migrate: {pull_policy: never}
+  scheduler: {pull_policy: never}
+  backup: {pull_policy: never}
+networks:
+  proxy:
+    name: ${PROXY_NETWORK:-daily-stay_default}
+    external: true
