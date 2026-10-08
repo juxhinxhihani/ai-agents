@@ -91,7 +91,7 @@ def test_unauthenticated_challenge(live: str) -> None:
     resp = httpx2.post(f"{live}/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert resp.status_code == 401
     assert resp.headers["www-authenticate"] == (
-        f'Bearer resource_metadata="{BASE_URL}/.well-known/oauth-protected-resource/mcp", scope="mcp"'
+        f'Bearer resource_metadata="{BASE_URL}/.well-known/oauth-protected-resource/mcp", scope="mcp skills:draft"'
     )
     bad = httpx2.post(f"{live}/mcp", json={}, headers=auth("ah_at_invalid"))
     assert bad.status_code == 401 and 'error="invalid_token"' in bad.headers["www-authenticate"]
@@ -238,3 +238,55 @@ def test_mcp_rate_limit(live: str, db: Db) -> None:
         for i in range(121)
     ]
     assert statuses[-1] == 429 and 429 not in statuses[:120]
+
+
+SKILL_ARGS = {
+    "name": "standup-notes",
+    "description": "Use when preparing the daily standup update",
+    "instructions": "# Standup\nYesterday, today, blockers.",
+    "files": {"references/example.md": "Shipped the inbox."},
+    "note": "from my phone",
+}
+
+
+def test_save_skill_over_mcp(live: str, seeded: str, db: Db) -> None:
+    token = pat(db, "alice", ["mcp", "skills:draft"])
+
+    async def steps(s: ClientSession) -> dict[str, Any]:
+        out: dict[str, Any] = {"tools": {t.name: t for t in (await s.list_tools()).tools}}
+        out["saved"] = (await s.call_tool("save_skill", SKILL_ARGS)).structured_content
+        out["again"] = (await s.call_tool("save_skill", SKILL_ARGS)).structured_content
+        out["listed"] = (await s.call_tool("list_drafts", {})).structured_content
+        out["bad_name"] = await s.call_tool("save_skill", SKILL_ARGS | {"name": "Bad Name"})
+        out["bad_files"] = await s.call_tool("save_skill", SKILL_ARGS | {"files": {"../x.md": "x"}})
+        out["secret"] = await s.call_tool("save_skill", SKILL_ARGS | {"instructions": "key sk-ant-" + "a" * 40})
+        out["search"] = (await s.call_tool("search", {"query": "standup"})).structured_content
+        return out
+
+    out = run_session(live, token, steps)
+    save_tool = out["tools"]["save_skill"]
+    assert save_tool.annotations.read_only_hint is False and save_tool.annotations.destructive_hint is False
+    assert "list_drafts" in out["tools"]
+    assert out["saved"]["status"] == "created" and out["saved"]["files"] == ["SKILL.md", "references/example.md"]
+    assert out["saved"]["review_url"].startswith(f"{BASE_URL}/inbox/") and "review" in out["saved"]["message"]
+    assert out["again"]["status"] == "unchanged"
+    assert [d["name"] for d in out["listed"]["drafts"]] == ["standup-notes"]
+    assert out["listed"]["inbox_url"] == f"{BASE_URL}/inbox"
+    assert out["bad_name"].is_error and "name must be" in text_of(out["bad_name"])
+    assert out["bad_files"].is_error and "invalid file" in text_of(out["bad_files"])
+    assert out["secret"].is_error and "possible secret (anthropic_key)" in text_of(out["secret"])
+    assert out["search"]["results"] == []  # drafts are never served
+    assert db.sql("SELECT name, source, note FROM skill_drafts") == [("standup-notes", "mcp", "from my phone")]
+
+
+def test_draft_tools_need_the_drafts_scope(live: str, seeded: str, db: Db) -> None:
+    token = pat(db, "alice", ["mcp"])
+
+    async def steps(s: ClientSession) -> dict[str, Any]:
+        tools = [t.name for t in (await s.list_tools()).tools]
+        return {"tools": tools, "call": await s.call_tool("save_skill", SKILL_ARGS)}
+
+    out = run_session(live, token, steps)
+    assert "save_skill" not in out["tools"] and "list_drafts" not in out["tools"]
+    assert out["call"].is_error and "reconnect Agent Hub" in text_of(out["call"])
+    assert db.sql("SELECT count(*) FROM skill_drafts")[0][0] == 0

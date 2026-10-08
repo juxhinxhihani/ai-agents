@@ -31,6 +31,7 @@ from agent_hub.auth.principal import (
     SCOPE_ADMIN,
     SCOPE_CATALOG_READ,
     SCOPE_DESCRIPTIONS,
+    SCOPE_DRAFTS,
     SCOPE_MCP,
     SCOPE_PUBLISH,
     SCOPE_SKILLS_READ,
@@ -82,10 +83,12 @@ def canonical_resource(settings: Settings, value: str | None) -> str | None:
     return normalized if normalized in (settings.base_url, settings.mcp_resource) else None
 
 
+MCP_SCOPES = [SCOPE_MCP, SCOPE_DRAFTS]
+USER_SCOPES = [SCOPE_CATALOG_READ, SCOPE_SKILLS_READ, SCOPE_MCP, SCOPE_DRAFTS]
+
+
 def default_scope(settings: Settings, resource: str) -> str:
-    if resource == settings.mcp_resource:
-        return SCOPE_MCP
-    return " ".join([SCOPE_CATALOG_READ, SCOPE_SKILLS_READ, SCOPE_MCP])
+    return " ".join(MCP_SCOPES if resource == settings.mcp_resource else USER_SCOPES)
 
 
 def grantable_scopes(requested: str, principal: Principal, client: OAuthClient) -> list[str] | None:
@@ -128,7 +131,7 @@ async def as_metadata(settings: SettingsDep) -> JSONResponse:
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": ["none", "client_secret_basic", "client_secret_post"],
             "revocation_endpoint_auth_methods_supported": ["none", "client_secret_basic", "client_secret_post"],
-            "scopes_supported": [SCOPE_CATALOG_READ, SCOPE_SKILLS_READ, SCOPE_MCP, SCOPE_PUBLISH],
+            "scopes_supported": [*USER_SCOPES, SCOPE_PUBLISH],
             "client_id_metadata_document_supported": True,
             "authorization_response_iss_parameter_supported": True,
             "service_documentation": f"{base}/connect",
@@ -139,7 +142,7 @@ async def as_metadata(settings: SettingsDep) -> JSONResponse:
 
 def _prm(settings: Settings, mcp: bool) -> JSONResponse:
     resource = settings.mcp_resource if mcp else settings.base_url
-    scopes = [SCOPE_MCP] if mcp else [SCOPE_CATALOG_READ, SCOPE_SKILLS_READ, SCOPE_MCP]
+    scopes = MCP_SCOPES if mcp else USER_SCOPES
     return JSONResponse(
         {
             "resource": resource,

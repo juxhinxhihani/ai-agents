@@ -139,3 +139,60 @@ def test_multipart_encoding() -> None:
         and b'filename="a/SKILL.md"' in body
         and body.endswith(f"--{boundary}--\r\n".encode())
     )
+
+
+def _skill_dir(root: Path, folder: str, front: str, extra: dict[str, str] | None = None) -> Path:
+    path = root / folder
+    path.mkdir(parents=True)
+    (path / "SKILL.md").write_text(f"---\n{front}\n---\nSteps.\n")
+    for rel, text in (extra or {}).items():
+        (path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (path / rel).write_text(text)
+    return path
+
+
+def test_frontmatter_field() -> None:
+    text = (
+        "---\nname: 'quoted-name'\ndescription: \"Use when: quoting\"\nlong: >\n  folded\n---\nname: body-not-front\n"
+    )
+    assert cli.frontmatter_field(text, "name") == "quoted-name"
+    assert cli.frontmatter_field(text, "description") == "Use when: quoting"
+    assert cli.frontmatter_field(text, "missing") is None
+    assert cli.frontmatter_field("no frontmatter", "name") is None
+
+
+def test_find_skills_and_local_skill_checks(tmp_path: Path) -> None:
+    root = tmp_path / "skills"
+    good = _skill_dir(root, "good", "name: good\ndescription: Use when testing discovery", {"refs/a.md": "a"})
+    (good / ".git").mkdir()
+    (good / ".git" / "HEAD").write_text("ref")
+    (good / "__pycache__").mkdir()
+    (good / "__pycache__" / "x.pyc").write_bytes(b"\0")
+    (good / "linked.md").symlink_to(tmp_path / "outside.md")
+    (tmp_path / "outside.md").write_text("must not be uploaded")
+    managed = _skill_dir(root, "synced", "name: synced\ndescription: Use when testing managed copies")
+    (managed / cli.MANAGED_MARKER).write_text("{}")
+    _skill_dir(root, "folded", "name: folded\ndescription: >\n  Use when the description is folded")
+    _skill_dir(root, "nameless", "description: Use when the name is missing")
+    (root / "not-a-skill").mkdir()
+    (root / "packed.skill").write_bytes(_bundle({"packed/SKILL.md": "---\nname: packed\ndescription: x\n---\n"}))
+    (tmp_path / "alias").symlink_to(good)
+
+    found, synced = cli.find_skills([root, tmp_path / "alias"])
+    assert [p.name for p in found] == ["folded", "good", "nameless", "packed.skill"]  # alias resolves to good
+    assert synced == [managed]
+    skills = {p.name: cli.load_local_skill(p) for p in found}
+    assert sorted(skills["good"].files) == ["SKILL.md", "refs/a.md"] and skills["good"].skipped == ["linked.md"]
+    assert skills["good"].problem() is None and skills["folded"].problem() is None
+    assert "name missing" in (skills["nameless"].problem() or "")
+    assert skills["packed.skill"].name == "packed" and "description" in (skills["packed.skill"].problem() or "")
+    archive = zipfile.ZipFile(io.BytesIO(skills["good"].archive()))
+    assert archive.namelist() == ["good/SKILL.md", "good/refs/a.md"]
+
+
+def test_read_skill_dir_stops_at_the_size_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "MAX_SKILL_BYTES", 10)
+    folder = _skill_dir(tmp_path, "big", "name: big\ndescription: Use when testing size limits")
+    (folder / "z-data.txt").write_text("x" * 100)
+    skill = cli.load_local_skill(folder)
+    assert "larger than 5 MB" in (skill.problem() or "") and "z-data.txt" not in skill.files

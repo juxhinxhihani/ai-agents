@@ -22,6 +22,13 @@
 </section>
 {% endif %}
 
+{% if draft_count %}
+<section class="section">
+  <h2>Inbox</h2>
+  <div class="notice">{{ icon("tray") }}<div>{{ draft_count }} skill draft{{ "s" if draft_count != 1 }} waiting for review. <a href="/inbox">Open the inbox</a></div></div>
+</section>
+{% endif %}
+
 <section class="section">
   <h2>Quick start for Claude Code</h2>
   <p class="muted">Install the CLI, sign in once, then let it configure Claude Code.</p>

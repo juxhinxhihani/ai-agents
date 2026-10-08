@@ -11,6 +11,7 @@ Self-hosted **Agent Hub** at `https://agents.ai.codalhub.com`: one place that se
 - [Run in production](#run-in-production)
 - [Repository layout](#repository-layout)
 - [Use it from each client](#use-it-from-each-client)
+- [Save skills from anywhere (inbox)](#save-skills-from-anywhere-inbox)
 - [Release a plugin, onboard a client](#release-a-plugin)
 - [Workflow](#workflow)
 
@@ -98,7 +99,7 @@ Variables `AGENT_HUB_URL`, `AGENT_HUB_CATALOG` (set by the script); secret `AGEN
 |---|---|---|
 | hub URL | always | baked into the installer; override with `AGENT_HUB_URL` or `--url` |
 | GitHub login (device code) | `agent-hub login` | tokens are stored in the macOS Keychain or `~/.config/agent-hub/credentials.json` (600) |
-| `AGENT_HUB_TOKEN` | CI, servers, Claude API, OpenAI API | personal access token from UI > Tokens (`catalog:read`, `skills:read`, `mcp` as needed) |
+| `AGENT_HUB_TOKEN` | CI, servers, Claude API, OpenAI API | personal access token from UI > Tokens (`catalog:read`, `skills:read`, `mcp`, `skills:draft` as needed) |
 | `ANTHROPIC_API_KEY` | only for `agent-hub push-claude-skills` | your own key; the hub never stores it |
 | `OPENAI_API_KEY` | only for OpenAI API examples | your own key |
 
@@ -138,7 +139,7 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 | Path | What |
 |---|---|
 | `hub/` | Python service (FastAPI, PostgreSQL, Alembic), CLI (`hub/cli`), installer, deploy files (`hub/deploy`) |
-| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design` |
+| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design`, `frontend` (React micro-frontends; use it instead of `stack-react` in single-spa apps) |
 | `client-template/` | Template for per-client plugin repos |
 | `scripts/` | publish, plugin checks, new client, local setup migration, Word docs appender |
 | `docs/` | Architecture, ADRs, runbook, threat model, sources, connect guides, change records, screenshots |
@@ -155,8 +156,18 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 | Codex | [docs/connect/codex.md](docs/connect/codex.md) |
 | Other MCP clients | [docs/connect/other-mcp.md](docs/connect/other-mcp.md) |
 
+## Save skills from anywhere (inbox)
+Every user has a private **Inbox** of skill drafts. Nothing in it is served to anyone until a publisher adds it to a plugin.
+| From | How |
+|---|---|
+| A chat (claude.ai web, desktop, mobile; ChatGPT; any MCP client) | "Save this as a skill in Agent Hub": the `save_skill` MCP tool stores a draft and replies with the review link (scope `skills:draft`, requested on connect) |
+| Your machine | `agent-hub import` uploads every local skill the hub does not have yet (`~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`, or paths you pass; `--dry-run` first); `agent-hub save ./my-skill` uploads one |
+| The web UI | Inbox, Upload a draft (`.skill` file) |
+
+Review each draft (every file is shown), then **Add and publish** into an existing plugin (minor or patch bump) or a new plugin (catalog admins). Bring the result into git with `agent-hub export-plugin standards/<plugin>` from the repository root, review `git diff`, and commit, so the next tag release keeps it.
+
 ## Release a plugin
-Bump `plugins/<name>/.claude-plugin/plugin.json` and its CHANGELOG, merge, then `git tag <name>/vX.Y.Z && git push origin <name>/vX.Y.Z`. CI validates and publishes to the `standards` catalog. Publishers can also upload a plugin zip or add a `.skill` to a plugin from the web UI (copy it into git too, or the next release drops it).
+Bump `plugins/<name>/.claude-plugin/plugin.json` and its CHANGELOG, merge, then `git tag <name>/vX.Y.Z && git push origin <name>/vX.Y.Z`. CI validates and publishes to the `standards` catalog. Publishers can also upload a plugin zip, add a `.skill` to a plugin, or promote inbox drafts from the web UI; run `agent-hub export-plugin standards/<name>` and commit the result, or the next release drops those changes.
 
 ## Onboard a client
 `AGENT_HUB_URL=... AGENT_HUB_ADMIN_TOKEN=<admin PAT> scripts/new-client.sh <slug> "<Name>"` creates the `client-<slug>` catalog, a private `agent-plugins-<slug>` repo from `client-template/` and publishes v0.1.0. Grant the catalog to the client's group under Users and access.

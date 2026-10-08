@@ -19,6 +19,9 @@ sh install-agent-hub.sh{% endset %}{{ copy_field("cc-1", s1, multiline=True) }}<
       {% set s2 %}agent-hub login
 agent-hub setup-claude{% endset %}{{ copy_field("cc-2", s2, multiline=True) }}</li>
     <li>Start a new <code>claude</code> session. The <code>core</code> plugin and its skills load; auto-update picks up new versions.</li>
+    <li>Already have skills on this machine? Save the ones the hub does not have yet to your <a href="/inbox">inbox</a>, then add them to a plugin there:
+      {% set s4 %}agent-hub import --dry-run
+agent-hub import{% endset %}{{ copy_field("cc-4", s4, multiline=True) }}</li>
   </ol>
   <h3>Manual settings</h3>
   <p>Equivalent <code>~/.claude/settings.json</code> entries (the CLI merges these without removing your keys):</p>
@@ -41,6 +44,7 @@ agent-hub setup-claude{% endset %}{{ copy_field("cc-2", s2, multiline=True) }}</
     <li>Name it <code>Agent Hub</code> and paste the server URL:{{ copy_field("ca-1", mcp) }}</li>
     <li>Select <strong>Connect</strong>. Sign in with GitHub on this hub and approve the consent screen.</li>
     <li>In a chat, enable the connector from the tools menu. Ask: <em>"List the skills in Agent Hub"</em>.</li>
+    <li>To keep something for later, ask: <em>"Save this as a skill in Agent Hub"</em>. It lands in your <a href="/inbox">inbox</a> as a draft; nothing is published until you add it to a plugin.</li>
   </ol>
   <p class="help">The callback <code>https://claude.ai/api/mcp/auth_callback</code> (and the claude.com equivalent) is already allowed.</p>
 {% elif provider == "claude-api" %}
@@ -75,6 +79,7 @@ print(response.content){% endset %}{{ copy_field("api-1", s1, multiline=True) }}
     <li>Choose <strong>Create</strong>, name it <code>Agent Hub</code>, set authentication to <strong>OAuth</strong> and paste:{{ copy_field("gpt-1", mcp) }}</li>
     <li>Sign in with GitHub on this hub and approve. ChatGPT registers itself automatically (Client ID Metadata Document or dynamic registration).</li>
     <li>In a chat, add the connector and ask: <em>"Search Agent Hub for commit rules"</em>. Deep research uses the <code>search</code> and <code>fetch</code> tools.</li>
+    <li>Ask <em>"Save this as a skill in Agent Hub"</em> to put a draft in your <a href="/inbox">inbox</a> for review.</li>
   </ol>
 {% elif provider == "openai-api" %}
   <h2>OpenAI API (Responses API, Agents SDK)</h2>

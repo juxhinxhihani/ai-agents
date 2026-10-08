@@ -75,6 +75,14 @@ async def find_version(
     return (row[0], row[1]) if row else None
 
 
+async def base_version(db: AsyncSession, catalog: str, plugin: Plugin) -> tuple[PluginVersion | None, list[str]]:
+    """The version new skills are merged into (served, else newest published) and all version strings."""
+    versions = list((await db.scalars(select(PluginVersion).where(PluginVersion.plugin_id == plugin.id))).all())
+    current = next((c for c in await current_plugins(db, [catalog]) if c.plugin.id == plugin.id), None)
+    base = current.version if current else (max(versions, key=lambda v: v.published_at) if versions else None)
+    return base, [v.version for v in versions]
+
+
 async def items_for(db: AsyncSession, version_ids: list[uuid.UUID], kind: str | None = None) -> list[PluginItem]:
     if not version_ids:
         return []
