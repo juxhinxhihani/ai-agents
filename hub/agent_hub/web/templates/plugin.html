@@ -79,7 +79,7 @@
     <tbody>
     {% for v in versions %}
       <tr>
-        <td data-label="Version" class="num">{{ v.version }}</td>
+        <td data-label="Version" class="num">{{ v.version }}{% if not loop.last %} <a class="muted" href="/catalogs/{{ catalog.slug }}/{{ plugin.name }}/diff?new={{ v.version }}">changes</a>{% endif %}</td>
         <td data-label="Published" class="mono-cell">{{ v.published_at.strftime("%Y-%m-%d %H:%M") }}</td>
         <td data-label="Status">
           {% if v.yanked_at %}<span class="badge badge-danger">yanked</span> <span class="muted">{{ v.yank_reason }}</span>

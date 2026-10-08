@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}{{ plugin.name }} versions{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <p class="mt-0"><a href="/catalogs/{{ catalog.slug }}/{{ plugin.name }}">{{ plugin.name }}</a></p>
+  <h1>Compare versions</h1>
+  <p>See exactly what changed between two published versions of <code>{{ plugin.name }}</code>.</p>
+</div></div>
+
+<form method="get" action="/catalogs/{{ catalog.slug }}/{{ plugin.name }}/diff" class="panel stack">
+  <div class="form-grid">
+    <div class="field"><label for="old">From</label>
+      <select id="old" name="old">{% for v in versions %}<option value="{{ v.version }}"{% if old_v and old_v.id == v.id %} selected{% endif %}>{{ v.version }}{% if v.yanked_at %} (yanked){% endif %}</option>{% endfor %}</select></div>
+    <div class="field"><label for="new">To</label>
+      <select id="new" name="new">{% for v in versions %}<option value="{{ v.version }}"{% if new_v.id == v.id %} selected{% endif %}>{{ v.version }}{% if v.yanked_at %} (yanked){% endif %}</option>{% endfor %}</select></div>
+  </div>
+  <div><button class="btn btn-primary" type="submit">Compare</button></div>
+</form>
+
+{% if not old_v %}
+<div class="panel empty"><h3>Nothing to compare</h3><p>{{ new_v.version }} is the first version, or no older version exists.</p></div>
+{% elif result is none %}
+<div class="panel empty"><h3>Pick two different versions</h3></div>
+{% else %}
+<section class="section">
+  <h2>{{ old_v.version }} → {{ new_v.version }}</h2>
+  <p class="muted">{{ result.added }} added, {{ result.changed }} changed, {{ result.removed }} removed{% if result.truncated %} (first 300 files shown){% endif %}</p>
+  {% if changelog %}<details class="file"><summary>Changelog of {{ new_v.version }}</summary><pre class="code" tabindex="0" aria-label="Changelog">{{ changelog }}</pre></details>{% endif %}
+</section>
+{% if result.files %}
+<section class="section">
+  <div class="file-list">
+  {% for f in result.files %}
+    <details class="file"{% if loop.index <= 3 %} open{% endif %}>
+      <summary>
+        <span class="badge{% if f.status == 'removed' %} badge-danger{% elif f.status == 'added' %} badge-success{% endif %}">{{ f.status }}</span>
+        <code>{{ f.path }}</code>
+        <span class="muted">{% if f.added %}+{{ f.added }} {% endif %}{% if f.removed %}−{{ f.removed }}{% endif %}</span>
+      </summary>
+      {% if f.patch %}
+      <pre class="code diff" tabindex="0" aria-label="Changes in {{ f.path }}">{% for kind, text in f.patch %}<span class="d{{ {'+': 'add', '-': 'del', '@': 'hunk', ' ': 'ctx'}[kind] }}">{{ {'+': '+', '-': '−', '@': '', ' ': ' '}[kind] }}{{ text }}</span>
+{% endfor %}</pre>
+      {% endif %}
+      {% if f.note %}<p class="muted file-note">{{ f.note }}</p>{% endif %}
+      {% if f.status == 'removed' and not f.patch %}<p class="muted file-note">File removed.</p>{% endif %}
+    </details>
+  {% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="panel"><div class="row">{{ icon("check") }}<span>The two versions have identical files.</span></div></div>
+{% endif %}
+{% endif %}
+{% endblock %}
