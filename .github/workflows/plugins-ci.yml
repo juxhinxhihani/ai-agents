@@ -2,10 +2,10 @@ name: plugins-ci
 
 on:
   pull_request:
-    paths: ["plugins/**", "client-template/**", "clients/**", "scripts/**", ".github/workflows/plugins-*.yml"]
+    paths: ["plugins/**", "client-template/**", "scripts/**", ".github/workflows/plugins-*.yml"]
   push:
     branches: [main]
-    paths: ["plugins/**", "client-template/**", "clients/**"]
+    paths: ["plugins/**", "client-template/**"]
 
 permissions:
   contents: read
@@ -26,11 +26,11 @@ jobs:
       - name: Official validator
         run: |
           claude plugin validate ./plugins
-          for d in plugins/*/ client-template/plugin/ clients/*/plugin/; do claude plugin validate "./$d"; done
+          for d in plugins/*/ client-template/plugin/; do claude plugin validate "./$d"; done
       - name: Manifests, SKILL.md frontmatter and size, hook pipe tests
-        run: python3 scripts/check_plugins.py plugins/* client-template/plugin clients/*/plugin
+        run: python3 scripts/check_plugins.py plugins/* client-template/plugin
       - name: shellcheck
-        run: find plugins client-template clients scripts -name '*.sh' -print0 | xargs -0 shellcheck -S warning
+        run: find plugins client-template scripts -name '*.sh' -print0 | xargs -0 shellcheck -S warning
       - name: gitleaks
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:

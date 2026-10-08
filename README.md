@@ -139,9 +139,8 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 | Path | What |
 |---|---|
 | `hub/` | Python service (FastAPI, PostgreSQL, Alembic), CLI (`hub/cli`), installer, deploy files (`hub/deploy`) |
-| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design` |
+| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design`, `frontend` (React micro-frontends; use it instead of `stack-react` in single-spa apps) |
 | `client-template/` | Template for per-client plugin repos |
-| `clients/<slug>/` | Prepared client plugins waiting for onboarding (seeds for `scripts/new-client.sh`), e.g. `clients/rbal` (Luka React micro-frontends) |
 | `scripts/` | publish, plugin checks, new client, local setup migration, Word docs appender |
 | `docs/` | Architecture, ADRs, runbook, threat model, sources, connect guides, change records, screenshots |
 | `DESIGN.md` | UI design system |
@@ -171,9 +170,7 @@ Review each draft (every file is shown), then **Add and publish** into an existi
 Bump `plugins/<name>/.claude-plugin/plugin.json` and its CHANGELOG, merge, then `git tag <name>/vX.Y.Z && git push origin <name>/vX.Y.Z`. CI validates and publishes to the `standards` catalog. Publishers can also upload a plugin zip, add a `.skill` to a plugin, or promote inbox drafts from the web UI; run `agent-hub export-plugin standards/<name>` and commit the result, or the next release drops those changes.
 
 ## Onboard a client
-`AGENT_HUB_URL=... AGENT_HUB_ADMIN_TOKEN=<admin PAT> scripts/new-client.sh <slug> "<Name>"` creates the `client-<slug>` catalog, a private `agent-plugins-<slug>` repo from `client-template/` and publishes v0.1.0. When `clients/<slug>/plugin/` exists, the new repo starts from that prepared plugin instead of the empty template (then delete the seed folder here). Grant the catalog to the client's group under Users and access.
-
-Prepared now: `clients/rbal` (`client-rbal`): the `luka-react-ufront` skill (Luka portal React micro-frontend rules: global rules plus one rule file per `src/` folder) and `/client-rbal:setup-luka-ufront`, which writes `AGENTS.md`, `CLAUDE.md` and `.claude/rules` into a micro-frontend repo. See `clients/rbal/README.md`.
+`AGENT_HUB_URL=... AGENT_HUB_ADMIN_TOKEN=<admin PAT> scripts/new-client.sh <slug> "<Name>"` creates the `client-<slug>` catalog, a private `agent-plugins-<slug>` repo from `client-template/` and publishes v0.1.0. Grant the catalog to the client's group under Users and access.
 
 ## Workflow
 - Branches: `type/short-description` (feat, fix, docs, chore, refactor, test, hotfix), max 5 words.

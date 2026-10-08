@@ -53,7 +53,7 @@ export const routes: AppRouteObject[] = [
 
 ## Portal sidebar
 
-- `microFunctions` in `routes.ts` lists this app's entries in the Luka portal sidebar: `parent` is the app name (e.g. `teller-overview-ufront`), `name` a translation from `src/i18n`, `icon` a ui-library `IconType`.
+- `microFunctions` in `routes.ts` lists this app's entries in the portal sidebar: `parent` is the app name (e.g. `orders-ufront`), `name` a translation from `src/i18n`, `icon` a ui-library `IconType`.
 - It's typed `AppMicroFunction[]`, so `routeTo` must be a `RoutePath`. A page that appears in the sidebar gets its route and its entry in the same change.
 - `Root.tsx` registers them with the portal's `addMicroData` when the app opens.
 

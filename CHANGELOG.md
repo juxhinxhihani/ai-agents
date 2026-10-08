@@ -4,9 +4,8 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
-### Added (frontend: Luka React client plugin)
-- `clients/rbal/plugin` (`client-rbal` 0.1.0): `luka-react-ufront` skill from the teller-overview-ufront agent setup (global rules plus 13 folder rules as references, app-specific values generalized) and `/client-rbal:setup-luka-ufront` to write `AGENTS.md`, `CLAUDE.md` and `.claude/rules` into a micro-frontend repo.
-- `scripts/new-client.sh` seeds the new client repo from `clients/<slug>/plugin` when it exists; plugin CI validates `clients/*/plugin`.
+### Added (frontend plugin and brainstorming)
+- `plugins/frontend` 1.0.0 (standards catalog): `react-microfrontend` skill for React micro-frontends mounted by a portal shell through single-spa (global rules plus 13 folder rules as references; app and package names are placeholders; no styling library prescribed) and `/frontend:setup-microfrontend` to write `AGENTS.md`, `CLAUDE.md` and `.claude/rules` into a micro-frontend repo.
 - core 1.1.0: `brainstorming` skill (user-invoked only), adapted from obra/superpowers (MIT) without the browser visual companion; the SessionStart hook skips user-invoked skills.
 
 ### Added (skill inbox)

@@ -1,0 +1,8 @@
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "description": "React micro-frontend standards (single-spa apps mounted by a portal shell): folder rules, TypeScript 4.9 and ESLint conventions, en/sq i18n, react-hook-form + yup, TanStack Query, tests, banking security, and a repo setup command. Replaces stack-react in micro-frontend repositories.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["react", "micro-frontend", "single-spa", "frontend"]
+}

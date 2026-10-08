@@ -1,20 +1,21 @@
 ---
-name: luka-react-ufront
-description: Use when writing, reviewing or testing code in a Luka portal React micro-frontend (a single-spa "ufront" that uses the @rbal-modern-luka packages) - project layout and folder rules, TypeScript 4.9 and ESLint conventions, Emotion styling, en/sq translations, react-hook-form + yup forms, TanStack Query api hooks, tests and banking security rules. Overrides stack-react where they differ.
+name: react-microfrontend
+description: Use when writing, reviewing or testing code in a React micro-frontend that a portal shell mounts through single-spa (a "ufront" using the portal-shell and ui-library packages) - project layout and folder rules, TypeScript 4.9 and ESLint conventions, styling, en/sq translations, react-hook-form + yup forms, TanStack Query api hooks, tests and banking security rules. Overrides stack-react where they differ.
 ---
 
-# Luka portal micro-frontends
+# React micro-frontends
 
 ## How to use this skill
 
-- The rules below apply to every file of a Luka micro-frontend.
+- The rules below apply to every file of a micro-frontend.
 - Before you create or edit a file in `src/<folder>/`, read that folder's rules: `references/<folder>.md` in this skill (forms: `references/forms.md`, SVG and image icons: `references/themes.md`). The references link each other as `.claude/rules/<folder>.md`, the path they get inside a repository; here, read `references/<folder>.md`.
-- When the repository has its own `AGENTS.md` or `.claude/rules/`, those win where they differ. To create them in a new micro-frontend, run `/client-rbal:setup-luka-ufront`.
+- When the repository has its own `AGENTS.md` or `.claude/rules/`, those win where they differ. To create them in a new micro-frontend, run `/frontend:setup-microfrontend`.
+- `@company/portal-shell` and `@company/ui-library` stand for the portal shell and the shared UI library packages: use the real package names from the repository's `package.json`.
 - Where `stack-react` says otherwise (zod, strict TypeScript 5 options, feature folders, MSW, `userEvent`), follow this skill.
 
 ## What a micro-frontend is
 
-A React 19 + TypeScript micro-frontend ("ufront") that the Luka portal shell mounts through single-spa (`src/singleSpaEntry.ts`). `src/Root.tsx` sets up React Query, the portal context, i18n, the router and toasts. Example: `teller-overview-ufront`.
+A React 19 + TypeScript micro-frontend ("ufront") that the portal shell mounts through single-spa (`src/singleSpaEntry.ts`). `src/Root.tsx` sets up React Query, the portal context, i18n, the router and toasts.
 
 ## Commands
 
@@ -36,11 +37,10 @@ Stay within these versions; don't use APIs from newer majors:
 
 - React 19, react-router-dom 6.30 (not v7), TanStack React Query 5, react-hook-form 7 + yup 1, Vitest 2, Prettier 2.
 - TypeScript 4.9: no TS 5.x features such as `const` type parameters or `using`.
-- Styling: Emotion (the `css` prop is enabled through `jsxImportSource`).
 - SVGs: vite-plugin-svgr. SVGs import as React components (`./search.svg?react`) and render as inline `<svg>`.
 - Check the internal packages before writing your own code:
-  - `@rbal-modern-luka/ui-library`: legacy UI components (`Container`, `Stack`, `Text`, `Table`, `Modal`, ...). It isn't our design base: when `src/components` has its own version (e.g. `Button`), use ours, and don't copy the old look in new UI.
-  - `@rbal-modern-luka/luka-portal-shell`: `useI18n`, `PortalContext` (logged-in user, permissions), HTTP helpers (`advisedFetch`, `jsonErrorHandler`, `HttpClientError`) and formatters (`formatAlbanianCurrency`, `formatIntlLocalDate`, ...).
+  - `@company/ui-library`: legacy UI components (`Container`, `Stack`, `Text`, `Table`, `Modal`, ...). It isn't our design base: when `src/components` has its own version (e.g. `Button`), use ours, and don't copy the old look in new UI.
+  - `@company/portal-shell`: `useI18n`, `PortalContext` (logged-in user, permissions), HTTP helpers (`advisedFetch`, `jsonErrorHandler`, `HttpClientError`) and formatters (`formatAlbanianCurrency`, `formatIntlLocalDate`, ...).
 
 ## Project structure
 
@@ -90,12 +90,11 @@ Folder rules are mandatory and add to this file. If they conflict, follow the fo
   - All translations live in `src/i18n/` (one file per page, plus `common.ts` for reused text), always with both `en` and `sq`. There are no local translation files.
   - Render them with `tr()` from `useI18n()`, e.g. `tr(dashboard.title)`.
   - If you're unsure of an Albanian (`sq`) translation, write your best version and list it in your final summary for review.
-- **Formatting values**: format money, numbers and dates with the luka-portal-shell formatters.
+- **Formatting values**: format money, numbers and dates with the portal-shell formatters.
 - **Styling**:
   - Style freely: hardcode any color, spacing, size, radius, shadow or font size. ui-library tokens and scales are optional, and its old designs aren't a reference.
-  - The UI is modern, simple and very intuitive. It still feels like part of the Luka portal, not like a different, custom-looking application.
-  - Always use Emotion `css`. Every page and component subfolder has a `styles.ts` exporting one `styles` object; import styles only from your own folder's `styles.ts`.
-  - Apply styles with the `css` prop on DOM elements and `customStyle` on ui-library components.
+  - The UI is modern, simple and very intuitive. It still feels like part of the portal, not like a different, custom-looking application.
+  - Every page and component subfolder keeps its styles in its own `styles.ts`; import styles only from your own folder's `styles.ts`.
 - **State**: server data goes through React Query hooks in `api/`, and components never call `fetch` directly. Keep UI state local; use a context only when several distant components share it.
 - **Forms**: react-hook-form + yup. Every form lives in `src/components/forms/` and is built with `FormWrapper`, `InputField` and a schema from `hookForm/validations/` (see `references/forms.md`).
 - **Icons and images**: never import an asset in a page or component, and never use ui-library's `Icon`. Add the file to `src/assets/`, map it in `src/themes/`, and render it with `SvgIcon` or `ImageIcon` from `~/components`. Draw SVG icons with `currentColor` so they take the text color.
@@ -133,4 +132,4 @@ This is a banking application.
 
 - In a repository, `AGENTS.md` holds these global rules and `CLAUDE.md` only imports it (`@AGENTS.md`). `.claude/rules/<folder>.md` holds the folder rules, each with a `paths` glob that Claude Code and Copilot's Local agent load automatically. GitHub Copilot in VS Code reads the same files. Don't create copies in `.github/instructions`, `.github/skills`, `.cursor/rules` or nested `AGENTS.md` files.
 - Change rules rarely: only when the user's request changes how something should be done from now on, never for a one-off or special case. If in doubt, don't. When you do, edit the file that owns the rule and say so in your final summary.
-- A rule that should apply to every Luka micro-frontend belongs in this plugin too: tell the user so they can save it to the hub (`agent-hub save`, or the hub Inbox) and release a new plugin version.
+- A rule that should apply to every micro-frontend belongs in this plugin too: tell the user so they can save it to the hub (`agent-hub save`, or the hub Inbox) and release a new plugin version.

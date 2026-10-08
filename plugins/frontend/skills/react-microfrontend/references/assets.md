@@ -43,5 +43,5 @@ export { default as searchSvg } from './search.svg?react';
 ## Using assets
 
 - Import through the subfolder's `index.ts` with named imports only: `import { emptyStateImage } from '~/assets/images';`. Never default-import an asset file directly.
-- Vite serves the app under `/ufronts/<app-name>/` (e.g. `/ufronts/teller-overview-ufront/`, see `base` in `vite.config.ts`), so always import assets. Absolute paths (`/images/x.png`) and files in `public/` break once the portal mounts the app.
+- Vite serves the app under `/ufronts/<app-name>/` (see `base` in `vite.config.ts`), so always import assets. Absolute paths (`/images/x.png`) and files in `public/` break once the portal mounts the app.
 - SVGs import as React components through vite-plugin-svgr and render as inline `<svg>` through `SvgIcon`, never as `<img>`. Draw icons with `stroke`/`fill="currentColor"` and a `viewBox`, without fixed `width`/`height`, so they take the text color and any size.
