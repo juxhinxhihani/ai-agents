@@ -1,7 +1,20 @@
 // Agent Hub: progressive enhancement only. Every page works without this file.
 (function () {
   "use strict";
+  // Close the mobile menu on Escape or when tapping outside it.
+  function closeMenu() {
+    var open = document.querySelector("details.menu[open]");
+    if (open) { open.removeAttribute("open"); }
+    return open;
+  }
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      var menu = closeMenu();
+      if (menu) { var summary = menu.querySelector("summary"); if (summary) { summary.focus(); } }
+    }
+  });
   document.addEventListener("click", function (event) {
+    if (!event.target.closest("details.menu")) { closeMenu(); }
     var copy = event.target.closest("[data-copy]");
     if (copy) {
       var source = document.getElementById(copy.getAttribute("data-copy"));

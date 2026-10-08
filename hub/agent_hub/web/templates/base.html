@@ -7,62 +7,59 @@
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
 <a class="skip-link" href="#main">Skip to content</a>
-{% set nav = [
-  ("/", "house", "Dashboard"),
-  ("/catalogs", "books", "Catalogs"),
-  ("/whats-new", "info", "What's new"),
-  ("/search", "magnifying-glass", "Search"),
-  ("/quality", "shield-check", "Quality"),
-  ("/usage", "list", "Usage"),
-  ("/inbox", "tray", "Inbox"),
-  ("/tokens", "key", "Tokens"),
-  ("/apps", "plugs-connected", "Connected apps"),
-  ("/connect", "link", "Connect"),
+{% set nav_groups = [
+  ("", [("/", "house", "Dashboard")]),
+  ("Browse", [("/catalogs", "books", "Catalogs"), ("/search", "magnifying-glass", "Search"), ("/whats-new", "info", "What's new")]),
+  ("Insights", [("/quality", "check", "Quality"), ("/usage", "download-simple", "Usage")]),
+  ("Your work", [("/inbox", "tray", "Inbox"), ("/tokens", "key", "Tokens"), ("/apps", "plugs-connected", "Connected apps"), ("/connect", "link", "Connect")]),
 ] %}
-{% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log"), ("/status", "shield-check", "Status"), ("/webhooks", "link", "Webhooks")] %}
+{% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log"), ("/status", "shield-check", "Status"), ("/webhooks", "terminal-window", "Webhooks")] %}
+{% macro nav_link(href, ic, label) -%}
+  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href (href comes only from the fixed nav_groups and admin_nav lists above, never from user input) #}
+  <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
+{%- endmacro %}
 {% macro nav_links() -%}
-  {% for href, ic, label in nav %}
-  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href (href comes from the fixed nav lists above, never from user input) #}
-  <a href="{{ href }}"{% if path == href or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ icon(ic) }}{{ label }}</a>
+  {% for label, links in nav_groups %}
+  {% if label %}<div class="nav-label">{{ label }}</div>{% endif %}
+  {% for href, ic, text in links %}{{ nav_link(href, ic, text) }}{% endfor %}
   {% endfor %}
   {% if current_user and current_user.is_admin %}
   <div class="nav-label">Admin</div>
-  {% for href, ic, label in admin_nav %}
-  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href (href comes from the fixed nav lists above, never from user input) #}
-  <a href="{{ href }}"{% if path.startswith(href) %} aria-current="page"{% endif %}>{{ icon(ic) }}{{ label }}</a>
-  {% endfor %}
+  {% for href, ic, text in admin_nav %}{{ nav_link(href, ic, text) }}{% endfor %}
   {% endif %}
+{%- endmacro %}
+{% macro account(idp) -%}
+  <div class="account-row">
+    {% if current_user %}
+    <div class="user-chip">
+      {% if current_user.avatar_url %}<img class="avatar" src="{{ current_user.avatar_url }}" alt="" width="28" height="28">{% else %}{{ icon("user-circle") }}{% endif %}
+      <span class="mono user-name" title="{{ current_user.login }}">{{ current_user.login }}</span>
+    </div>
+    {% endif %}
+    <form method="post" action="/logout">{{ csrf() }}<button class="btn btn-sm btn-icon" type="submit" aria-label="Sign out" title="Sign out">{{ icon("sign-out") }}</button></form>
+  </div>
+  <form method="post" action="/theme" class="theme-switch" role="group" aria-label="Theme">
+    {{ csrf() }}
+    {% for value, label, ic in [("light", "Light", "sun"), ("dark", "Dark", "moon"), ("system", "Auto", "")] %}
+    <button type="submit" name="theme" value="{{ value }}" class="btn btn-sm"{% if theme == value %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{% if ic %}{{ icon(ic) }}{% endif %}{{ label }}</button>
+    {% endfor %}
+  </form>
 {%- endmacro %}
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">AH</span>Agent Hub</a>
   <details class="menu">
-    <summary class="btn btn-sm" aria-label="Open navigation">{{ icon("list") }}</summary>
-    <nav class="mobile-nav nav" aria-label="Main">{{ nav_links() }}</nav>
+    <summary class="btn btn-sm" aria-label="Open navigation">{{ icon("list") }}Menu</summary>
+    <div class="mobile-nav">
+      <nav class="nav" aria-label="Main">{{ nav_links() }}</nav>
+      <div class="menu-foot">{{ account("m") }}</div>
+    </div>
   </details>
 </header>
 <div class="shell">
   <aside class="sidebar">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">AH</span>Agent Hub</a>
-    <nav class="nav" aria-label="Main">{{ nav_links() }}</nav>
-    <div class="sidebar-foot">
-      {% if current_user %}
-      <div class="user-chip">
-        {% if current_user.avatar_url %}<img class="avatar" src="{{ current_user.avatar_url }}" alt="" width="28" height="28">{% else %}{{ icon("user-circle") }}{% endif %}
-        <span class="mono">{{ current_user.login }}</span>
-      </div>
-      {% endif %}
-      <form method="post" action="/theme" class="row">
-        {{ csrf() }}
-        <label class="sr-only" for="theme-select">Theme</label>
-        <select id="theme-select" name="theme" class="grow">
-          {% for value, label in [("system", "System theme"), ("light", "Light"), ("dark", "Dark")] %}
-          <option value="{{ value }}"{% if theme == value %} selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-        <button class="btn btn-sm" type="submit">Apply</button>
-      </form>
-      <form method="post" action="/logout">{{ csrf() }}<button class="btn btn-sm btn-block" type="submit">{{ icon("sign-out") }}Sign out</button></form>
-    </div>
+    <nav class="nav nav-scroll" aria-label="Main">{{ nav_links() }}</nav>
+    <div class="sidebar-foot">{{ account("d") }}</div>
   </aside>
   <main class="main" id="main" tabindex="-1">
     {% block content %}{% endblock %}

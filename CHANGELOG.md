@@ -4,6 +4,9 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Changed (sidebar)
+- Navigation grouped into Browse, Insights, Your work and Admin; the desktop link list scrolls while the account area stays pinned; theme is a three-button switch; the mobile menu scrolls, has larger tap targets, includes theme and Sign out, and closes on Escape or an outside tap.
+
 ### Added (webhooks)
 - Outgoing webhooks (`/webhooks`, admin, migration `0004`): signed JSON messages (HMAC-SHA256, Slack-compatible `text`) when a plugin is published, a skill is added, drafts are added or a version is yanked. Public https targets only, no redirects, secret shown once.
 
