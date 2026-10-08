@@ -23,3 +23,14 @@ A repo kit, not a skill. It is the implementation behind the `fullstack-quality-
 - All 12 `~/skills` folders are identical to their `.skill` zips; folders were used.
 - brandkit-taste, design-taste-frontend, imagegen-frontend-mobile split into SKILL.md (<300 lines) + `references/` without content changes.
 - Kit migrated with fixes: monorepo-aware gate (no subshell, so failures propagate), review freshness check, 20-word commit rule, pinned MCP packages, OSV no-lockfile pass, shellcheck clean, perf workflow shell injection fixed (input via env + allowlist), actions pinned by SHA. `skills.txt` / `install-skills.sh` dropped.
+
+## `AI-react.zip` (added 2026-10-08)
+
+The agent setup of the `teller-overview-ufront` Luka portal micro-frontend (React 19, single-spa, `@rbal-modern-luka/*` packages): `AGENTS.md`, `CLAUDE.md` (imports AGENTS.md), 13 path-scoped `.claude/rules/*.md` and the `brainstorming` skill.
+
+| Item | Goes to | Notes |
+|---|---|---|
+| `AGENTS.md` | `clients/rbal/plugin/skills/luka-react-ufront/SKILL.md` | Client-specific (internal packages, banking rules) and in conflict with `stack-react` (yup vs zod, TypeScript 4.9, react-router 6.30, Emotion), so it is a client plugin, not a standards one; client plugins win over stack plugins. App values (name, port, base path) became examples. The folder table said themes are "keyed by enums" while `themes.md` says "no enums": the table now follows `themes.md`. |
+| `.claude/rules/*.md` (13) | `.../luka-react-ufront/references/` | Unchanged except two app-specific lines (base path, sidebar parent). Their `paths` frontmatter is kept, so `/client-rbal:setup-luka-ufront` can copy them back into any micro-frontend repo. |
+| `CLAUDE.md` | written by `/client-rbal:setup-luka-ufront` | `@AGENTS.md` only. |
+| `.claude/skills/brainstorming` | `plugins/core/skills/brainstorming` | Generic, so core. obra/superpowers, MIT (LICENSE kept). Visual companion dropped: `start-server.sh` / `stop-server.sh` were placeholders (the corporate proxy blocked the download) and `server.cjs` loads a remote logo. `writing-plans` is not installed, so the plan step falls back to a plan file. `spec-document-reviewer-prompt.md` moved to `references/` and linked from the spec review step. |

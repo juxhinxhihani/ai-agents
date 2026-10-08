@@ -4,6 +4,11 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (frontend: Luka React client plugin)
+- `clients/rbal/plugin` (`client-rbal` 0.1.0): `luka-react-ufront` skill from the teller-overview-ufront agent setup (global rules plus 13 folder rules as references, app-specific values generalized) and `/client-rbal:setup-luka-ufront` to write `AGENTS.md`, `CLAUDE.md` and `.claude/rules` into a micro-frontend repo.
+- `scripts/new-client.sh` seeds the new client repo from `clients/<slug>/plugin` when it exists; plugin CI validates `clients/*/plugin`.
+- core 1.1.0: `brainstorming` skill (user-invoked only), adapted from obra/superpowers (MIT) without the browser visual companion; the SessionStart hook skips user-invoked skills.
+
 ### Added (skill inbox)
 - Private per-user Inbox of skill drafts (`skill_drafts` table, migration `0002`), never served until promoted.
 - MCP tools `save_skill` and `list_drafts` (new scope `skills:draft`, requested by default for MCP connections): save a skill from any chat on any device.

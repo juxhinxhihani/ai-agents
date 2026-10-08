@@ -1,0 +1,7 @@
+{
+  "name": "client-rbal",
+  "version": "0.1.0",
+  "description": "Client rules for RBAL: Luka portal React micro-frontend standards (folder rules, TypeScript 4.9, Emotion, en/sq i18n, react-hook-form + yup, TanStack Query, tests, banking security) and a repo setup command. Overrides stack and core plugins where they conflict.",
+  "author": { "name": "Juxhin Xhihani" },
+  "keywords": ["client", "react", "micro-frontend", "single-spa", "luka"]
+}

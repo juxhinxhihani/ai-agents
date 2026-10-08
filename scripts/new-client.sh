@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Create a client: hub catalog client-<slug>, private repo agent-plugins-<slug> from client-template/, first release v0.1.0.
+# A prepared plugin in clients/<slug>/plugin/ (version 0.1.0) replaces the template's empty plugin/.
 # Usage: AGENT_HUB_URL=https://agents.ai.codalhub.com AGENT_HUB_ADMIN_TOKEN=ah_pat_... scripts/new-client.sh <slug> "<Display Name>" [github-owner]
 set -euo pipefail
 SLUG="${1:?slug}"; DISPLAY="${2:?display name}"; OWNER="${3:-$(gh api user --jq .login)}"
@@ -16,6 +17,10 @@ case "$STATUS" in 201|409) ;; *) echo "catalog create failed: HTTP $STATUS" >&2;
 echo "2/4 repository $OWNER/$REPO"
 WORK="$(mktemp -d)/$REPO"
 cp -R "$ROOT/client-template" "$WORK"
+if [ -d "$ROOT/clients/$SLUG/plugin" ]; then
+  echo "   using the prepared plugin in clients/$SLUG/plugin"
+  rm -rf "$WORK/plugin" && cp -R "$ROOT/clients/$SLUG/plugin" "$WORK/plugin"
+fi
 grep -rl 'client-example\|EXAMPLE' "$WORK" | while read -r f; do
   sed -i.bak -e "s/client-example/$CATALOG/g" -e "s/EXAMPLE/$DISPLAY/g" "$f" && rm -f "$f.bak"
 done
