@@ -19,7 +19,7 @@
   ("/apps", "plugs-connected", "Connected apps"),
   ("/connect", "link", "Connect"),
 ] %}
-{% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log"), ("/status", "shield-check", "Status")] %}
+{% set admin_nav = [("/users", "users", "Users and access"), ("/audit", "scroll", "Audit log"), ("/status", "shield-check", "Status"), ("/webhooks", "link", "Webhooks")] %}
 {% macro nav_links() -%}
   {% for href, ic, label in nav %}
   {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href (href comes from the fixed nav lists above, never from user input) #}

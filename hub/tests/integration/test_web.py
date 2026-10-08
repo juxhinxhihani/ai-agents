@@ -51,6 +51,7 @@ def skill_file(
         "/users",
         "/audit",
         "/status",
+        "/webhooks",
         "/connect/claude-code",
         "/connect/claude-ai",
         "/connect/claude-api",
@@ -69,7 +70,7 @@ def test_admin_pages_render(admin: TestClient, path: str) -> None:
 def test_admin_pages_hidden_from_users(client: TestClient, github: FakeGitHub, db: Db) -> None:
     allow(db, "alice")
     login(client, github, "alice")
-    for path in ("/users", "/audit", "/status"):
+    for path in ("/users", "/audit", "/status", "/webhooks"):
         assert client.get(path).status_code == 404
     assert "Users and access" not in client.get("/").text
 

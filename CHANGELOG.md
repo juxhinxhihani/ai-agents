@@ -4,6 +4,9 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (webhooks)
+- Outgoing webhooks (`/webhooks`, admin, migration `0004`): signed JSON messages (HMAC-SHA256, Slack-compatible `text`) when a plugin is published, a skill is added, drafts are added or a version is yanked. Public https targets only, no redirects, secret shown once.
+
 ### Added (pages, quality and security gate)
 - Pages: Search (`/search`), What's new (`/whats-new`), Usage (`/usage`, migration `0003`), Quality (`/quality`), plugin version comparison (`/catalogs/{catalog}/{plugin}/diff`) and an admin Status page (`/status`).
 - Skill checker (`skill_lint`): blocks leaked secrets, warns on weak descriptions, size, personal paths and injection phrases; shown in the Inbox, returned by the draft API.

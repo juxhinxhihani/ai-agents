@@ -210,6 +210,23 @@ class UsageDaily(Base):
     last_at: Mapped[datetime] = _ts(default_now=True)
 
 
+class Webhook(Base):
+    """An outgoing webhook configured by an admin. The signing secret is stored encrypted."""
+
+    __tablename__ = "webhooks"
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(100))
+    url: Mapped[str] = mapped_column(String(500))
+    secret_enc: Mapped[str] = mapped_column(Text)
+    events: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_by: Mapped[uuid.UUID | None] = _fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = _ts(default_now=True)
+    last_at: Mapped[datetime | None] = _ts(nullable=True)
+    last_status: Mapped[int | None] = mapped_column(Integer)
+    last_error: Mapped[str | None] = mapped_column(String(300))
+
+
 class Pin(Base):
     __tablename__ = "pins"
     __table_args__ = (UniqueConstraint("catalog_id", "plugin_id"),)
