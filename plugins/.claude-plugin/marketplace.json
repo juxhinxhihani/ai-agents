@@ -34,6 +34,11 @@
       "name": "design",
       "source": "./design",
       "description": "Brand and visual design skills: brand-kit boards and logo systems, premium mobile app screen concepts."
+    },
+    {
+      "name": "code-scan",
+      "source": "./code-scan",
+      "description": "One command to scan a whole repo: SAST tools, secrets, dependency CVEs, config/IaC, plus parallel AI review of security and business logic. Writes a consolidated report."
     }
   ]
 }
