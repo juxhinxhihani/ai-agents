@@ -474,10 +474,20 @@ def claude_json(args: list[str]) -> Any:
     proc = subprocess.run(  # nosec B603
         [exe, *args, "--json"], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False, timeout=600
     )
-    try:
-        return json.loads(proc.stdout.strip().splitlines()[-1]) if proc.stdout.strip() else None
-    except ValueError:
+    return parse_claude_json(proc.stdout)
+
+
+def parse_claude_json(out: str) -> Any:
+    """Lists print indented JSON; `plugin update --json` prints one result line, possibly after progress lines."""
+    out = out.strip()
+    if not out:
         return None
+    for candidate in (out, out.splitlines()[-1]):
+        try:
+            return json.loads(candidate)
+        except ValueError:
+            continue
+    return None
 
 
 def claude_run(args: list[str]) -> tuple[bool, str]:

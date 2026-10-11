@@ -314,3 +314,11 @@ def test_reload_without_hub_marketplace_points_to_setup(monkeypatch: pytest.Monk
     monkeypatch.setattr(cli, "claude_json", lambda args: [] if args[:3] == ["plugin", "marketplace", "list"] else None)
     with pytest.raises(cli.CliError, match="setup-claude"):
         cli.cmd_reload(_reload_args())
+
+
+def test_parse_claude_json_handles_lists_and_result_lines() -> None:
+    listing = json.dumps(MARKETS, indent=1)
+    assert cli.parse_claude_json(listing) == MARKETS
+    assert cli.parse_claude_json('Checking for updates…\n{"outcome": "ok"}\n') == {"outcome": "ok"}
+    assert cli.parse_claude_json("") is None
+    assert cli.parse_claude_json("not json") is None
