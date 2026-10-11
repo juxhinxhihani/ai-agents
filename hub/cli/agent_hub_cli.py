@@ -463,6 +463,105 @@ def cmd_setup_claude(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- reload
+
+
+def claude_json(args: list[str]) -> Any:
+    """Run `claude <args> --json` without a terminal and return the parsed output (None when it is not JSON)."""
+    exe = shutil.which("claude")
+    if not exe:
+        raise CliError("Claude Code CLI `claude` not found on PATH")
+    proc = subprocess.run(  # nosec B603
+        [exe, *args, "--json"], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False, timeout=600
+    )
+    try:
+        return json.loads(proc.stdout.strip().splitlines()[-1]) if proc.stdout.strip() else None
+    except ValueError:
+        return None
+
+
+def claude_run(args: list[str]) -> tuple[bool, str]:
+    exe = shutil.which("claude")
+    if not exe:
+        raise CliError("Claude Code CLI `claude` not found on PATH")
+    proc = subprocess.run(  # nosec B603
+        [exe, *args], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False, timeout=600
+    )
+    lines = [ln.strip() for ln in (proc.stdout + proc.stderr).splitlines() if ln.strip()]
+    return proc.returncode == 0, lines[-1] if lines else ""
+
+
+def hub_marketplaces(url: str, listed: Any) -> list[str]:
+    """Names of the Claude Code marketplaces this hub serves (their URL is <hub>/m/<catalog>/marketplace.json)."""
+    prefix = url.rstrip("/") + "/m/"
+    return sorted(m["name"] for m in listed or [] if isinstance(m, dict) and str(m.get("url", "")).startswith(prefix))
+
+
+def hub_plugins(markets: list[str], installed: Any) -> dict[str, str]:
+    """Installed plugin id -> version, for plugins that come from one of `markets`."""
+    return {
+        str(p["id"]): str(p.get("version", "?"))
+        for p in installed or []
+        if isinstance(p, dict) and str(p.get("id", "")).rpartition("@")[2] in markets
+    }
+
+
+def update_plugin(plugin_id: str) -> dict[str, Any]:
+    result = claude_json(["plugin", "update", plugin_id])
+    shown = result.get("shownCommand") if isinstance(result, dict) else None
+    # Claude Code asks to confirm the marketplace's headersHelper when it changes. Accept it only when it is
+    # exactly our own token helper; anything else is left for the user to confirm interactively.
+    if isinstance(shown, dict) and shown.get("sha256") and "agent-hub-token" in str(shown.get("command", "")):
+        result = claude_json(["plugin", "update", plugin_id, "--accept-command", str(shown["sha256"])])
+    if isinstance(result, dict):
+        return dict(result)
+    return {"outcome": "error", "message": "no result from claude"}
+
+
+def ensure_signed_in(url: str, allow_login: bool) -> None:
+    try:
+        access_token(url)
+    except CliError as exc:
+        if not allow_login:
+            raise
+        print("%s: signing in first." % str(exc).split(";")[0])
+        cmd_login(argparse.Namespace(url=url, with_token=False, no_browser=False))
+
+
+def cmd_reload(args: argparse.Namespace) -> int:
+    """Sign in if needed, refresh the hub marketplaces and update every installed hub plugin in one go."""
+    url = hub_url(args.url)
+    ensure_signed_in(url, not args.no_login)
+    markets = hub_marketplaces(url, claude_json(["plugin", "marketplace", "list"]))
+    if not markets:
+        raise CliError("no Agent Hub marketplace is configured in Claude Code; run: agent-hub setup-claude")
+    failures = 0
+    for name in markets:
+        ok, last = claude_run(["plugin", "marketplace", "update", name])
+        failures += not ok
+        print("%-8s marketplace %s%s" % ("ok" if ok else "FAILED", name, "" if ok else ": " + last))
+    installed = hub_plugins(markets, claude_json(["plugin", "list"]))
+    changed = 0
+    for plugin_id in sorted(installed):
+        result = update_plugin(plugin_id)
+        old, new = result.get("oldVersion", installed[plugin_id]), result.get("newVersion")
+        if result.get("outcome") != "ok":
+            failures += 1
+            print("FAILED   %s: %s" % (plugin_id, result.get("message") or result.get("error") or "update failed"))
+        elif new and new != old:
+            changed += 1
+            print("updated  %s %s -> %s" % (plugin_id, old, new))
+        else:
+            print("current  %s %s" % (plugin_id, old))
+    if args.codex:
+        cmd_setup_codex(argparse.Namespace(url=url, skills_dir=None, write_mcp=False))
+    if changed:
+        print("\n%d plugin(s) updated. Restart Claude Code, or run /reload-plugins in an open session." % changed)
+    else:
+        print("\nEverything is up to date.")
+    return 1 if failures else 0
+
+
 # --------------------------------------------------------------------------- setup-codex
 
 
@@ -1100,6 +1199,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("logout", help="revoke and forget stored tokens").set_defaults(func=cmd_logout)
     sub.add_parser("status", help="show user, catalogs and token state").set_defaults(func=cmd_status)
     sub.add_parser("token", help="print the Claude Code headersHelper JSON").set_defaults(func=cmd_token)
+    s = sub.add_parser(
+        "reload", help="sign in if needed, refresh the hub marketplaces and update all installed hub plugins"
+    )
+    s.add_argument("--no-login", action="store_true", help="fail instead of opening the browser when signed out")
+    s.add_argument("--codex", action="store_true", help="also re-sync the Codex skills (~/.agents/skills)")
+    s.set_defaults(func=cmd_reload)
     s = sub.add_parser("setup-claude", help="add Agent Hub marketplaces to ~/.claude/settings.json")
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--yes", action="store_true")
