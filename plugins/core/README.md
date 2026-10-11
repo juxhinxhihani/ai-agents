@@ -4,7 +4,7 @@ Team-wide engineering standards for every repository and every AI client.
 
 | Kind | Items |
 |---|---|
-| Skills | git-branch-commit-conventions, fullstack-quality-gate (stack-aware), business-tech-docs-word, observability-logging-grafana, k6-perf-hub, architecture-canvas, repo-bootstrap |
+| Skills | git-branch-commit-conventions, fullstack-quality-gate (stack-aware), business-tech-docs-word, observability-logging-grafana, k6-perf-hub, architecture-canvas, repo-bootstrap, brainstorming (only when you type `/core:brainstorming`; adapted from obra/superpowers, MIT) |
 | Commands | `/core:project-init`, `/core:quality-gate`, `/core:change-record` |
 | Agents | code-reviewer (severity-tagged), security-reviewer (OWASP/CWE) |
 | Hook | SessionStart: adds the global principles, commit rules, precedence and skill list (no network, under 50 ms) |

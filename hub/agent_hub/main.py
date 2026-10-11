@@ -17,6 +17,7 @@ from starlette.routing import Route
 
 from agent_hub import __version__
 from agent_hub.api.routes.catalogs import router as api_router
+from agent_hub.api.routes.drafts import router as drafts_api_router
 from agent_hub.auth.clients import ensure_builtin_clients
 from agent_hub.auth.github import GitHubProvider, IdentityProvider
 from agent_hub.auth.oauth_server import router as oauth_router
@@ -35,7 +36,7 @@ from agent_hub.security.headers import SecurityHeadersMiddleware
 from agent_hub.security.request_context import RequestContextMiddleware
 from agent_hub.web.deps import LoginRequired, login_redirect_url, render
 from agent_hub.web.routes import auth as auth_routes
-from agent_hub.web.routes import health, install, pages
+from agent_hub.web.routes import health, inbox, install, pages, search, status, usage, diff, quality, webhooks, whats_new
 
 log = get_logger(__name__)
 STATIC_DIR = Path(__file__).parent / "web" / "static"
@@ -141,6 +142,15 @@ def create_app(
     )
     app.include_router(distribution_router)
     app.include_router(api_router)
+    app.include_router(drafts_api_router)
     app.include_router(install.router)
     app.include_router(pages.router)
+    app.include_router(inbox.router)
+    app.include_router(search.router)
+    app.include_router(status.router)
+    app.include_router(usage.router)
+    app.include_router(diff.router)
+    app.include_router(whats_new.router)
+    app.include_router(quality.router)
+    app.include_router(webhooks.router)
     return app

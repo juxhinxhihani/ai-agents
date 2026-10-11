@@ -47,13 +47,14 @@ flowchart TB
     hub --> storage
   end
 ```
-Modules: `auth` (GitHub provider, sessions, OAuth server, bearer resolution, authorize), `catalogs` (storage, zip validation, publish, marketplace, bundles, skill upload), `mcp` (low-level MCP server), `web` (Jinja2 + HTMX UI), `api` (JSON API), `jobs` (scheduler), `cli` (stdlib CLI served at /cli/agent-hub).
+Modules: `auth` (GitHub provider, sessions, OAuth server, bearer resolution, authorize), `catalogs` (storage, zip validation, publish, marketplace, bundles, skill upload, drafts inbox), `mcp` (low-level MCP server), `web` (Jinja2 + HTMX UI), `api` (JSON API), `jobs` (scheduler), `cli` (stdlib CLI served at /cli/agent-hub).
 
 ## 6. Runtime scenarios
 - **Claude Code install**: `agent-hub setup-claude` writes `extraKnownMarketplaces` with `headersHelper: agent-hub-token`; at session start Claude Code fetches `/m/<catalog>/marketplace.json` and same-origin archives with the bearer from the helper; sha256 pins every archive; `autoUpdate` refreshes in the background.
 - **claude.ai / ChatGPT**: 401 with `WWW-Authenticate resource_metadata` → protected resource metadata → AS metadata → CIMD or DCR → authorize (GitHub login + consent) → token with audience `/mcp` → MCP calls filtered by grants.
 - **Publish**: CI tag `<plugin>/vX.Y.Z` → `scripts/publish_plugin.sh` → `/api/publish` validates (size, entries, zip slip, symlinks, manifest, SemVer, secrets), stores by sha256, indexes skills, audits.
 - **UI skill upload**: publisher selects a plugin, uploads `.skill`; the hub merges it into the current version, bumps the version and publishes.
+- **Save from anywhere (inbox)**: a chat calls MCP `save_skill` (scope `skills:draft`), or the CLI posts `.skill` files to `/api/drafts` (`agent-hub save` / `import`) → validated (name, description, paths, size, secrets) and stored as a private draft of that user (one per name; same content is a no-op) → the user reviews it under Inbox and promotes one or more drafts → the hub merges them into a plugin's served version (or builds a new plugin) and sends it through the normal publish path → `agent-hub export-plugin` writes that version back into git.
 
 ## 7. Deployment
 See `docs/runbook.md`. nginx (existing) proxies `agents.ai.codalhub.com` to `127.0.0.1:${HUB_PORT}`; only nginx is public. Images from GHCR by tag; migrations run as a one-shot container before the app; deploy script rolls back on failed readiness.
@@ -68,4 +69,4 @@ Security headers and CSP nonces, CSRF synchronizer tokens + Origin checks, rate 
 Revoking a token or removing a user takes effect on the next request (tested). A user without a client grant gets 404 for that catalog on marketplace, archives, bundles, API, MCP and UI (tested). A restore from an encrypted backup is tested in CI.
 
 ## 11. Risks and technical debt
-Single VPS (no HA); hub-only versions from UI skill uploads can drift from git; no branch protection on the free plan; Docker Desktop on the dev Mac is outdated (OpenSSL SIGILL workaround needed locally).
+Single VPS (no HA); hub-only versions from UI skill uploads and inbox promotions can drift from git until someone runs `agent-hub export-plugin` and commits (an automatic pull request is a possible follow-up); no branch protection on the free plan; Docker Desktop on the dev Mac is outdated (OpenSSL SIGILL workaround needed locally).

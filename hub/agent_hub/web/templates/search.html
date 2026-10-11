@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Search</h1><p>Find skills, agents and commands in the catalogs you can read.</p></div></div>
+<form method="get" action="/search" class="panel stack" role="search">
+  <div class="form-grid">
+    <div class="field"><label for="q">Search</label><input id="q" name="q" type="search" value="{{ q }}" maxlength="200" placeholder="e.g. postgres migrations" autofocus></div>
+    <div class="field"><label for="kind">Type</label>
+      <select id="kind" name="kind"><option value="">All</option>{% for k in kinds %}<option value="{{ k }}"{% if kind == k %} selected{% endif %}>{{ k }}s</option>{% endfor %}</select>
+    </div>
+  </div>
+  <div><button class="btn btn-primary" type="submit">{{ icon("magnifying-glass") }}Search</button></div>
+</form>
+{% if q %}
+  {% if hits %}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Name</th><th>Type</th><th>Where</th><th>Match</th></tr></thead>
+    <tbody>
+    {% for h in hits %}
+      <tr>
+        <td data-label="Name"><strong>{{ h.name }}</strong>{% if h.description %}<div class="muted">{{ h.description }}</div>{% endif %}</td>
+        <td data-label="Type"><span class="badge">{{ h.kind }}</span></td>
+        <td data-label="Where"><a href="/catalogs/{{ h.catalog }}/{{ h.plugin }}">{{ h.plugin }}</a> <span class="muted mono">{{ h.version }} · {{ h.catalog }}</span></td>
+        <td data-label="Match" class="muted">{{ h.snippet | replace("[[", "«") | replace("]]", "»") }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel empty"><h3>No results</h3><p>Nothing matches “{{ q }}”. Try fewer or different words.</p></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

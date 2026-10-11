@@ -41,10 +41,17 @@ def skill_file(
         "/",
         "/catalogs",
         "/catalogs/standards",
+        "/inbox",
+        "/search",
+        "/usage",
+        "/whats-new",
+        "/quality",
         "/tokens",
         "/apps",
         "/users",
         "/audit",
+        "/status",
+        "/webhooks",
         "/connect/claude-code",
         "/connect/claude-ai",
         "/connect/claude-api",
@@ -63,7 +70,7 @@ def test_admin_pages_render(admin: TestClient, path: str) -> None:
 def test_admin_pages_hidden_from_users(client: TestClient, github: FakeGitHub, db: Db) -> None:
     allow(db, "alice")
     login(client, github, "alice")
-    for path in ("/users", "/audit"):
+    for path in ("/users", "/audit", "/status", "/webhooks"):
         assert client.get(path).status_code == 404
     assert "Users and access" not in client.get("/").text
 
@@ -274,3 +281,45 @@ def test_ensure_user_helper(db: Db) -> None:
     ensure_user(db, "zed")
     grant(db, "standards", login="zed", role="publisher")
     assert db.sql("SELECT role FROM grants")[0][0] == "publisher"
+
+
+def test_search_finds_current_items_and_respects_access(
+    client: TestClient, github: FakeGitHub, db: Db, admin: TestClient
+) -> None:
+    catalog(db, "client-secret")
+    token = pat(db, "admin1", ["catalog:publish"], admin=True)
+    for cat, name in (("standards", "pg-tuning"), ("client-secret", "hidden-tuning")):
+        resp = admin.post(
+            "/api/publish",
+            headers=auth(token),
+            data={"catalog": cat},
+            files={"file": ("p.zip", plugin_zip(name, skills=(name,)))},
+        )
+        assert resp.status_code == 201, resp.text
+    page = admin.get("/search", params={"q": "tuning"})
+    assert page.status_code == 200
+    assert "pg-tuning" in page.text and "hidden-tuning" in page.text  # admin reads every catalog
+    assert "No results" in admin.get("/search", params={"q": "zzzqqq"}).text
+    assert "pg-tuning" in admin.get("/search", params={"q": "tuning", "kind": "skill"}).text
+    assert admin.get("/search").status_code == 200  # empty query renders the form only
+    allow(db, "alice")
+    login(client, github, "alice")
+    other = client.get("/search", params={"q": "tuning"})
+    assert "pg-tuning" in other.text and "hidden-tuning" not in other.text
+
+
+def test_usage_counts_archive_downloads_and_lists_unused_skills(admin: TestClient, db: Db) -> None:
+    token = pat(db, "admin1", ["catalog:publish", "catalog:read"], admin=True)
+    resp = admin.post(
+        "/api/publish",
+        headers=auth(token),
+        data={"catalog": "standards"},
+        files={"file": ("p.zip", plugin_zip("usage-demo", skills=("never-used",)))},
+    )
+    assert resp.status_code == 201, resp.text
+    for _ in range(2):
+        assert admin.get("/p/standards/usage-demo/1.0.0.zip", headers=auth(token)).status_code == 200
+    page = admin.get("/usage", params={"days": 7})
+    assert page.status_code == 200
+    assert "usage-demo" in page.text and "never-used" in page.text
+    assert db.sql("SELECT sum(count) FROM usage_daily WHERE plugin = 'usage-demo'")[0][0] == 2

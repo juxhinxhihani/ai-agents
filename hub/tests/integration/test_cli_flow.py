@@ -1,4 +1,4 @@
-"""The real CLI against a live hub: device login, refresh, setup-claude, setup-codex, init-repo, push-claude-skills."""
+"""The real CLI against a live hub: login, refresh, setup-claude, setup-codex, init-repo, push-claude-skills, inbox."""
 
 import json
 import os
@@ -22,7 +22,7 @@ from agent_hub.main import create_app
 from tests.cli_module import load_cli
 from tests.conftest import Db, login
 from tests.fakes.github import FakeGitHub
-from tests.helpers import auth, catalog, pat, plugin_zip
+from tests.helpers import SKILL, auth, catalog, pat, plugin_zip
 
 pytestmark = pytest.mark.integration
 
@@ -235,6 +235,91 @@ def test_pat_login_and_push_claude_skills(
         server.should_exit = True
     assert calls == [("version", "skill_1")]
     assert "updated git-branch-commit-conventions" in capsys.readouterr().out
+
+
+def _write_skill(folder: Path, files: dict[str, str]) -> Path:
+    for rel, text in files.items():
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        (folder / rel).write_text(text)
+    return folder
+
+
+def _hub_copy(name: str) -> dict[str, str]:
+    """The exact files plugin_zip publishes for a skill."""
+    return {
+        "SKILL.md": SKILL.format(name=name, description=f"working on {name}"),
+        "references/detail.md": f"Details for {name}.",
+    }
+
+
+def test_save_import_and_export_plugin(
+    cli: Any,
+    live_hub: str,
+    db: Db,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    token = pat(db, "admin1", ["catalog:read", "skills:read", "skills:draft"], admin=True)
+    monkeypatch.setattr(cli.sys, "stdin", type("S", (), {"readline": staticmethod(lambda: token + "\n")})())
+    assert cli.main(["--url", live_hub, "login", "--with-token"]) == 0
+    home = tmp_path / "home"
+    claude = home / ".claude" / "skills"
+    _write_skill(claude / "git-branch-commit-conventions", _hub_copy("git-branch-commit-conventions"))
+    _write_skill(claude / "client-context", _hub_copy("client-context") | {"references/detail.md": "Edited"})
+    _write_skill(
+        claude / "weekly-report",
+        {"SKILL.md": "---\nname: weekly-report\ndescription: Use when writing the weekly report\n---\nSteps."},
+    )
+    _write_skill(claude / "broken", {"SKILL.md": "no frontmatter"})
+    synced = _write_skill(home / ".agents" / "skills" / "quality", _hub_copy("quality"))
+    (synced / ".agent-hub").write_text("{}")
+    capsys.readouterr()
+
+    assert cli.main(["import", "--dry-run"]) == 0
+    lines = {line.split()[0]: line for line in capsys.readouterr().out.splitlines() if line.strip()}
+    assert "already in the hub" in lines["git-branch-commit-conventions"]
+    assert "changed vs hub" in lines["client-context"] and "new" in lines["weekly-report"]
+    assert "invalid" in lines["broken"] and "synced from the hub" in lines["quality"]
+    assert db.sql("SELECT count(*) FROM skill_drafts")[0][0] == 0  # dry run uploads nothing
+
+    assert cli.main(["import", "--yes"]) == 0
+    assert f"{live_hub}/inbox" in capsys.readouterr().out
+    rows = db.sql("SELECT name, source, note FROM skill_drafts ORDER BY name")
+    assert [(r[0], r[1]) for r in rows] == [("client-context", "api"), ("weekly-report", "api")]
+    assert rows[1][2].startswith("Imported by agent-hub from ")
+    assert cli.main(["import", "--yes"]) == 0
+    assert "already in your inbox" in capsys.readouterr().out
+
+    assert cli.main(["save", str(claude / "weekly-report"), "--note", "again"]) == 0
+    assert capsys.readouterr().out.startswith("Unchanged weekly-report: " + live_hub + "/inbox/")
+    assert cli.main(["save", str(claude / "broken")]) == 1
+    assert "frontmatter name missing" in capsys.readouterr().err
+    assert cli.main(["save", str(home)]) == 1
+    assert "has no SKILL.md" in capsys.readouterr().err
+
+    # A token without skills:draft gets a clear message instead of an HTTP code.
+    monkeypatch.setenv("AGENT_HUB_TOKEN", pat(db, "admin1", ["catalog:read", "skills:read"], admin=True))
+    assert cli.main(["import", "--yes"]) == 1
+    assert "skills:draft" in capsys.readouterr().err
+    monkeypatch.delenv("AGENT_HUB_TOKEN")
+
+    # export-plugin writes the hub version into a git checkout and leaves local-only files alone.
+    repo = tmp_path / "repo"
+    _write_skill(repo / "plugins" / "core", {"README.md": "local only", "instructions.md": "stale"})
+    monkeypatch.chdir(repo)
+    assert cli.main(["export-plugin", "standards/core", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "update instructions.md" in out and "add    skills/git-branch-commit-conventions/SKILL.md" in out
+    assert "Only in plugins/core (left as is): README.md" in out
+    assert (repo / "plugins" / "core" / "instructions.md").read_text() == "stale"
+    assert cli.main(["export-plugin", "core", "--yes"]) == 0
+    assert (repo / "plugins" / "core" / "templates" / "CLAUDE.md").exists()
+    assert json.loads((repo / "plugins" / "core" / ".claude-plugin" / "plugin.json").read_text())["version"] == "1.0.0"
+    assert cli.main(["export-plugin", "core", "--yes"]) == 0
+    assert "Already up to date." in capsys.readouterr().out
+    assert cli.main(["export-plugin", "standards/missing", "--yes"]) == 1
+    assert "plugin missing not found" in capsys.readouterr().err
 
 
 def test_install_and_cli_downloads_bake_url(client: TestClient) -> None:

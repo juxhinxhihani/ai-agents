@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
+from agent_hub import webhooks
 from agent_hub.db.models import AuditEvent
 from agent_hub.logging import get_logger
 
@@ -44,4 +45,6 @@ async def record(
     )
     if commit:
         await session.commit()
+        if request is not None and action in webhooks.EVENTS:
+            webhooks.fire(request.app, action, target_id or "", meta or {})
     log.info("audit", action=action, target_type=target_type, target_id=target_id, actor=str(actor_user_id or ""))

@@ -15,6 +15,15 @@ Host: VPS with the existing nginx. Hub: `/opt/agent-hub` (deploy user `deploy`),
 - Merge to main with green CI, then `git tag v1.2.0 && git push origin v1.2.0`. The `hub-release` workflow builds multi-arch images, copies `docker-compose.yml` and scripts to `/opt/agent-hub/deploy`, runs `deploy.sh v1.2.0`: pull, migrate (one-shot), start, check `/ready` and `https://<domain>/health` for 60 s, roll back to the previous tag on failure.
 - Manual: `ssh deploy@<host> /opt/agent-hub/deploy/deploy.sh v1.2.0`.
 
+### Deploy from the server (local build)
+`hub/deploy/deploy-local.sh` as root in the checkout: builds both images, runs `scripts/security-scan.sh --image agent-hub:local` and stops on any blocking finding, runs migrations, restarts the stack, waits for `/ready` and appends a row to `docs/deployments.md` (commit that file with your next change). `SKIP_SCAN=1` skips the gate and the skip is recorded.
+
+### Security scans
+`scripts/security-scan.sh [--image <tag>] [--dast https://host]` needs only Docker. Blocking: gitleaks, semgrep, bandit, pip-audit, trivy HIGH/CRITICAL (fixed), hadolint, shellcheck. Advisory: osv-scanner, ZAP baseline. Reports go to `reports/security/<timestamp>/`. A false positive is suppressed in code with a `nosemgrep` or `nosec` comment that states why it is safe.
+
+### Certificate renewal
+Certbot renews through its systemd timer. `/etc/letsencrypt/renewal-hooks/deploy/reload-docker-nginx.sh` tests the config and reloads the nginx container after a renewal. Check: `certbot renew --dry-run --no-random-sleep-on-renew`.
+
 ## Roll back
 `ssh deploy@<host> /opt/agent-hub/deploy/deploy.sh v1.1.0`. Migrations are expand/contract, so the previous version runs on the newer schema.
 

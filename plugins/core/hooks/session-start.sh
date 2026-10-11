@@ -7,6 +7,7 @@ ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
   printf '\n## Skills in this plugin (load with the Skill tool when the task matches)\n'
   for f in "$ROOT"/skills/*/SKILL.md; do
     [ -f "$f" ] || continue
+    grep -q '^disable-model-invocation:[[:space:]]*true' "$f" && continue  # user-invoked only (e.g. /core:brainstorming)
     name=$(sed -n 's/^name:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' "$f" | head -n 1)
     printf -- '- %s\n' "${name:-$(basename "$(dirname "$f")")}"
   done

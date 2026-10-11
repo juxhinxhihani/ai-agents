@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, confirm_dialog with context %}
+{% block title %}{{ draft.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="mt-0"><a href="/inbox">Inbox</a></p>
+    <h1>{{ draft.name }}</h1>
+    <p>{{ draft.description }}</p>
+  </div>
+  <div class="row">
+    <a class="btn" href="/inbox/{{ draft.id }}/download">{{ icon("download-simple") }}.skill</a>
+    <button class="btn btn-danger" type="button" data-dialog-open="discard">{{ icon("trash") }}Discard</button>
+  </div>
+</div>
+{% include "_message.html" %}
+{{ confirm_dialog("discard", "Discard " ~ draft.name ~ "?", "The draft is deleted from your inbox. Published plugins do not change.", "/inbox/" ~ draft.id ~ "/discard", "Discard draft") }}
+
+<dl class="kv">
+  <dt>From</dt><dd>{{ client or sources[draft.source] }}</dd>
+  <dt>Updated</dt><dd class="mono">{{ draft.updated_at.strftime("%Y-%m-%d %H:%M") }}</dd>
+  <dt>Content</dt><dd>{{ files | length }} file{{ "s" if files | length != 1 }}, sha256 <code>{{ draft.sha256[:16] }}…</code></dd>
+  {% if draft.note %}<dt>Note</dt><dd>{{ draft.note }}</dd>{% endif %}
+</dl>
+
+<section class="section">
+  <h2>Skill check</h2>
+  {% if findings %}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Level</th><th>Rule</th><th>Where</th><th>What to fix</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr>
+        <td data-label="Level"><span class="badge{% if f.severity == 'blocker' %} badge-accent{% endif %}">{{ f.severity }}</span></td>
+        <td data-label="Rule"><code>{{ f.rule }}</code></td>
+        <td data-label="Where" class="mono">{{ f.path }}{% if f.line %}:{{ f.line }}{% endif %}</td>
+        <td data-label="What to fix">{{ f.message }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if findings | selectattr("severity", "equalto", "blocker") | list %}<p class="muted">Blockers must be fixed before this skill can be added to a plugin. Edit the files, save a new draft and review again.</p>{% endif %}
+  {% else %}
+  <div class="panel"><div class="row">{{ icon("check") }}<span>No problems found: trigger wording, size, structure and secrets all look fine.</span></div></div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Files</h2>
+  <div class="file-list">
+  {% for f in files %}
+    <details class="file"{% if loop.first %} open{% endif %}>
+      <summary><code>{{ f.path }}</code> <span class="muted">{{ f.size }} bytes</span></summary>
+      {% if f.text is not none %}<pre class="code" tabindex="0" aria-label="{{ f.path }}">{{ f.text }}</pre>{% else %}<p class="muted file-note">Binary or larger than 64 KB. Download the .skill file to inspect it.</p>{% endif %}
+    </details>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <form method="post" action="/inbox/promote" class="stack">
+    {{ csrf() }}
+    <input type="hidden" name="drafts" value="{{ draft.id }}">
+    {% include "_promote.html" %}
+  </form>
+</section>
+{% endblock %}

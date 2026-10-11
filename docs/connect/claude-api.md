@@ -1,5 +1,5 @@
 # Claude API (Messages API MCP connector)
-Create a PAT with scope `mcp` (hub UI, Tokens) and export it as `AGENT_HUB_TOKEN`.
+Create a PAT with scope `mcp` (hub UI, Tokens) and export it as `AGENT_HUB_TOKEN`. Add `skills:draft` if the model may save drafts to your inbox with `save_skill`.
 ```python
 import os
 import anthropic
