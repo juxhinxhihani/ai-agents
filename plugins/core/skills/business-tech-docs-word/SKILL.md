@@ -14,6 +14,8 @@ There are two layers:
 - One entry per change record. If the record is already in the doc (look for the `Source record: <path>` line), skip it.
 - Never hand-edit the .docx files. Always append with a script (python-docx).
 - Stage the change record and both .docx files in the same commit as the code.
+- **Framework basis per section.** Every section heading that follows a framework is followed by one line: **"Based on <Framework>: <how it is applied>"** (for example "Based on arc42 and the C4 model: arc42 section 5 Building Block View with a C4 container diagram"). On the first page, under Document Control, keep a table "Frameworks and standards this document is based on" (Framework | Edition / source | Sections). Only name a framework whose structure or method the section really uses, and never claim certification. Framework names, editions and the default line per section are in the code-scan plugin (`skills/code-scan/references/frameworks.md`).
+- **Application documents come from code-scan.** The two documents kept in `<api-project>/docs/` (Security Scan Findings, Project Documentation) are produced and updated by `/code-scan:scan`; do not maintain them here. This skill keeps the change-record trail.
 
 ## 1. Write the change record (Markdown)
 ```markdown

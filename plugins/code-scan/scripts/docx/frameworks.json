@@ -1,0 +1,347 @@
+{
+  "osint": {
+    "name": "OSINT Framework",
+    "ref": "osintframework.com, open-source intelligence tool categories",
+    "url": "https://osintframework.com"
+  },
+  "sp800115": {
+    "name": "NIST SP 800-115",
+    "ref": "Technical Guide to Information Security Testing and Assessment",
+    "url": "https://csrc.nist.gov/pubs/sp/800/115/final"
+  },
+  "wstg": {
+    "name": "OWASP Web Security Testing Guide",
+    "ref": "WSTG v4.2, Information Gathering (WSTG-INFO)",
+    "url": "https://owasp.org/www-project-web-security-testing-guide/"
+  },
+  "codeReview": {
+    "name": "OWASP Code Review Guide",
+    "ref": "version 2.0",
+    "url": "https://owasp.org/www-project-code-review-guide/"
+  },
+  "asvs": {
+    "name": "OWASP ASVS",
+    "ref": "Application Security Verification Standard 5.0",
+    "url": "https://owasp.org/www-project-application-security-verification-standard/"
+  },
+  "top10": {
+    "name": "OWASP Top 10",
+    "ref": "2025 edition",
+    "url": "https://owasp.org/Top10/"
+  },
+  "apiTop10": {
+    "name": "OWASP API Security Top 10",
+    "ref": "2023 edition",
+    "url": "https://owasp.org/API-Security/"
+  },
+  "llmTop10": {
+    "name": "OWASP Top 10 for LLM Applications",
+    "ref": "2025 edition",
+    "url": "https://genai.owasp.org/llm-top-10/"
+  },
+  "riskRating": {
+    "name": "OWASP Risk Rating Methodology",
+    "ref": "likelihood x impact",
+    "url": "https://owasp.org/www-community/OWASP_Risk_Rating_Methodology"
+  },
+  "cwe": {
+    "name": "CWE",
+    "ref": "MITRE Common Weakness Enumeration",
+    "url": "https://cwe.mitre.org"
+  },
+  "cvss": {
+    "name": "CVSS",
+    "ref": "FIRST Common Vulnerability Scoring System v4.0",
+    "url": "https://www.first.org/cvss/"
+  },
+  "stride": {
+    "name": "STRIDE",
+    "ref": "Microsoft threat modelling categories",
+    "url": "https://learn.microsoft.com/azure/security/develop/threat-modeling-tool-threats"
+  },
+  "ssdf": {
+    "name": "NIST SSDF",
+    "ref": "SP 800-218 Secure Software Development Framework v1.1",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "slsa": {
+    "name": "SLSA",
+    "ref": "OpenSSF Supply-chain Levels for Software Artifacts v1.0",
+    "url": "https://slsa.dev"
+  },
+  "scorecard": {
+    "name": "OpenSSF Scorecard",
+    "ref": "repository security checks",
+    "url": "https://scorecard.dev"
+  },
+  "samm": {
+    "name": "OWASP SAMM",
+    "ref": "Software Assurance Maturity Model v2",
+    "url": "https://owaspsamm.org"
+  },
+  "secretsCs": {
+    "name": "OWASP Secrets Management Cheat Sheet",
+    "ref": "OWASP Cheat Sheet Series",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+  },
+  "loggingCs": {
+    "name": "OWASP Logging Cheat Sheet",
+    "ref": "OWASP Cheat Sheet Series",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
+  },
+  "iso27001": {
+    "name": "ISO/IEC 27001:2022",
+    "ref": "Annex A information security controls",
+    "url": "https://www.iso.org/standard/27001"
+  },
+  "sp80057": {
+    "name": "NIST SP 800-57",
+    "ref": "Recommendation for Key Management, Part 1",
+    "url": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+  },
+  "arc42": {
+    "name": "arc42",
+    "ref": "architecture documentation template",
+    "url": "https://arc42.org"
+  },
+  "c4": {
+    "name": "C4 model",
+    "ref": "context, container, component and deployment diagrams",
+    "url": "https://c4model.com"
+  },
+  "iso42010": {
+    "name": "ISO/IEC/IEEE 42010:2022",
+    "ref": "architecture description",
+    "url": "https://www.iso.org/standard/74393.html"
+  },
+  "iso25010": {
+    "name": "ISO/IEC 25010:2023",
+    "ref": "product quality model",
+    "url": "https://www.iso.org/standard/78176.html"
+  },
+  "iso12207": {
+    "name": "ISO/IEC/IEEE 12207:2017",
+    "ref": "software life cycle processes",
+    "url": "https://www.iso.org/standard/63712.html"
+  },
+  "iso29148": {
+    "name": "ISO/IEC/IEEE 29148:2018",
+    "ref": "requirements engineering",
+    "url": "https://www.iso.org/standard/72089.html"
+  },
+  "iso29119": {
+    "name": "ISO/IEC/IEEE 29119",
+    "ref": "software testing",
+    "url": "https://www.iso.org/standard/81291.html"
+  },
+  "iso9001": {
+    "name": "ISO 9001:2015",
+    "ref": "clause 7.5 documented information",
+    "url": "https://www.iso.org/standard/62085.html"
+  },
+  "cleanArch": {
+    "name": "Clean Architecture",
+    "ref": "R. C. Martin, dependency rule and layers",
+    "url": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html"
+  },
+  "dotnetConv": {
+    "name": "Microsoft .NET design guidelines",
+    "ref": "C# coding conventions and Framework Design Guidelines",
+    "url": "https://learn.microsoft.com/dotnet/standard/design-guidelines/"
+  },
+  "restGuide": {
+    "name": "Microsoft REST API Guidelines",
+    "ref": "Azure and Microsoft REST API guidelines",
+    "url": "https://github.com/microsoft/api-guidelines"
+  },
+  "openapi": {
+    "name": "OpenAPI Specification",
+    "ref": "version 3.1",
+    "url": "https://spec.openapis.org/oas/v3.1.0"
+  },
+  "rfc9457": {
+    "name": "RFC 9457",
+    "ref": "Problem Details for HTTP APIs (replaces RFC 7807)",
+    "url": "https://www.rfc-editor.org/rfc/rfc9457"
+  },
+  "eip": {
+    "name": "Enterprise Integration Patterns",
+    "ref": "G. Hohpe and B. Woolf",
+    "url": "https://www.enterpriseintegrationpatterns.com"
+  },
+  "ddd": {
+    "name": "Domain-Driven Design",
+    "ref": "E. Evans, anti-corruption layer",
+    "url": "https://www.domainlanguage.com/ddd/"
+  },
+  "dmbok": {
+    "name": "DAMA-DMBOK2",
+    "ref": "Data Management Body of Knowledge, 2nd edition",
+    "url": "https://www.dama.org/cpages/body-of-knowledge"
+  },
+  "twelve": {
+    "name": "The Twelve-Factor App",
+    "ref": "12factor.net",
+    "url": "https://12factor.net"
+  },
+  "otel": {
+    "name": "OpenTelemetry",
+    "ref": "logs, metrics and traces signals",
+    "url": "https://opentelemetry.io"
+  },
+  "sre": {
+    "name": "Google SRE",
+    "ref": "golden signals, alerting and blameless postmortems",
+    "url": "https://sre.google/sre-book/table-of-contents/"
+  },
+  "wcag": {
+    "name": "WCAG 2.2",
+    "ref": "W3C Web Content Accessibility Guidelines, level AA",
+    "url": "https://www.w3.org/TR/WCAG22/"
+  },
+  "multiTenant": {
+    "name": "Azure multitenant architecture guidance",
+    "ref": "Azure Architecture Center",
+    "url": "https://learn.microsoft.com/azure/architecture/guide/multitenant/overview"
+  },
+  "openchain": {
+    "name": "ISO/IEC 5230:2020",
+    "ref": "OpenChain open source licence compliance",
+    "url": "https://www.iso.org/standard/81039.html"
+  },
+  "keepChangelog": {
+    "name": "Keep a Changelog",
+    "ref": "version 1.1.0",
+    "url": "https://keepachangelog.com/en/1.1.0/"
+  },
+  "semver": {
+    "name": "Semantic Versioning",
+    "ref": "version 2.0.0",
+    "url": "https://semver.org"
+  },
+  "convCommits": {
+    "name": "Conventional Commits",
+    "ref": "version 1.0.0",
+    "url": "https://www.conventionalcommits.org"
+  },
+  "convComments": {
+    "name": "Conventional Comments",
+    "ref": "labelled review comments",
+    "url": "https://conventionalcomments.org"
+  },
+  "googleReview": {
+    "name": "Google Engineering Practices",
+    "ref": "code review guide",
+    "url": "https://google.github.io/eng-practices/review/"
+  },
+  "trunk": {
+    "name": "Trunk-based development",
+    "ref": "short-lived branches and release branches",
+    "url": "https://trunkbaseddevelopment.com"
+  },
+  "madr": {
+    "name": "MADR",
+    "ref": "Markdown Architectural Decision Records",
+    "url": "https://adr.github.io/madr/"
+  },
+  "diataxis": {
+    "name": "Diátaxis",
+    "ref": "tutorials, how-to guides, reference, explanation",
+    "url": "https://diataxis.fr"
+  },
+  "itil": {
+    "name": "ITIL 4",
+    "ref": "service management practices",
+    "url": "https://www.axelos.com/certifications/itil-service-management"
+  },
+  "kcs": {
+    "name": "Knowledge-Centered Service (KCS)",
+    "ref": "Consortium for Service Innovation",
+    "url": "https://www.serviceinnovation.org/kcs/"
+  },
+  "scrum": {
+    "name": "Scrum Guide",
+    "ref": "2020 edition, Definition of Done",
+    "url": "https://scrumguides.org"
+  },
+  "dora": {
+    "name": "DORA metrics",
+    "ref": "DevOps Research and Assessment delivery metrics",
+    "url": "https://dora.dev"
+  },
+  "space": {
+    "name": "SPACE framework",
+    "ref": "developer productivity dimensions (Forsgren et al., 2021)",
+    "url": "https://queue.acm.org/detail.cfm?id=3454124"
+  },
+  "raci": {
+    "name": "RACI matrix",
+    "ref": "responsibility assignment",
+    "url": "https://www.pmi.org"
+  },
+  "babok": {
+    "name": "BABOK Guide",
+    "ref": "IIBA Business Analysis Body of Knowledge v3",
+    "url": "https://www.iiba.org/career-resources/a-business-analysis-professionals-foundation-for-success/babok/"
+  },
+  "bmc": {
+    "name": "Business Model Canvas",
+    "ref": "Strategyzer",
+    "url": "https://www.strategyzer.com/library/the-business-model-canvas"
+  },
+  "vpc": {
+    "name": "Value Proposition Canvas",
+    "ref": "Strategyzer",
+    "url": "https://www.strategyzer.com/library/the-value-proposition-canvas"
+  },
+  "iso31000": {
+    "name": "ISO 31000:2018",
+    "ref": "risk management guidelines",
+    "url": "https://www.iso.org/standard/65694.html"
+  },
+  "gamp5": {
+    "name": "ISPE GAMP 5",
+    "ref": "Second Edition, risk-based approach to GxP computerized systems",
+    "url": "https://ispe.org/publications/guidance-documents/gamp-5-guide-2nd-edition"
+  },
+  "aiRmf": {
+    "name": "NIST AI RMF",
+    "ref": "AI Risk Management Framework 1.0",
+    "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+  },
+  "iso42001": {
+    "name": "ISO/IEC 42001:2023",
+    "ref": "AI management system",
+    "url": "https://www.iso.org/standard/81230.html"
+  },
+  "euAiAct": {
+    "name": "EU AI Act",
+    "ref": "Regulation (EU) 2024/1689",
+    "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"
+  },
+  "mccabe": {
+    "name": "McCabe cyclomatic complexity",
+    "ref": "T. J. McCabe, A Complexity Measure (1976)",
+    "url": "https://doi.org/10.1109/TSE.1976.233837"
+  },
+  "iso5055": {
+    "name": "ISO/IEC 5055:2021",
+    "ref": "CISQ automated source code quality measures (maintainability, reliability, security, performance)",
+    "url": "https://www.iso.org/standard/80623.html"
+  },
+  "sp80063": {
+    "name": "NIST SP 800-63B",
+    "ref": "Digital Identity Guidelines, authentication and lifecycle management",
+    "url": "https://pages.nist.gov/800-63-4/sp800-63b.html"
+  },
+  "oauth": {
+    "name": "OAuth 2.0 and OpenID Connect",
+    "ref": "RFC 6749, RFC 9700 security best current practice, OpenID Connect Core 1.0",
+    "url": "https://www.rfc-editor.org/rfc/rfc9700"
+  },
+  "bpmn": {
+    "name": "BPMN 2.0",
+    "ref": "OMG Business Process Model and Notation",
+    "url": "https://www.omg.org/spec/BPMN/2.0/"
+  }
+}

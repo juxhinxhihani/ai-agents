@@ -21,11 +21,6 @@
       "description": "React + TypeScript standards: feature folders, strict TypeScript, forms with react-hook-form + zod, TanStack Query, accessibility, Vitest/Testing Library/MSW/Playwright, design skills and a Vite app scaffold."
     },
     {
-      "name": "frontend",
-      "source": "./frontend",
-      "description": "React micro-frontend standards (single-spa apps mounted by a portal shell): folder rules, TypeScript 4.9 and ESLint conventions, en/sq i18n, react-hook-form + yup, TanStack Query, tests, banking security, and a repo setup command. Replaces stack-react in micro-frontend repositories."
-    },
-    {
       "name": "stack-sqlserver",
       "source": "./stack-sqlserver",
       "description": "SQL Server standards: schema and naming, safe migrations (EF Core or DbUp), performance (indexes, plans, Query Store), security (least privilege, encryption, auditing) and a sqlfluff config."
@@ -43,7 +38,7 @@
     {
       "name": "code-scan",
       "source": "./code-scan",
-      "description": "One command to scan a whole repo: SAST tools, secrets, dependency CVEs, config/IaC, plus parallel AI review of security and business logic. Writes a consolidated report."
+      "description": "Scan and document a repo: two Word documents by default (Security Scan Findings, Project Documentation with a framework basis per section), kept current after each change; technical, findings and full modes."
     }
   ]
 }
