@@ -1,11 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- business-tech-docs-word: every section that follows a framework states it ("Based on <Framework>: <how>"), and the first page lists the frameworks with their sections. Application documents in `<api-project>/docs/` are left to `/code-scan:scan`.
+- fullstack-quality-gate: after merge, run `/code-scan:scan` to update the Security Scan Findings and Project Documentation Word documents.
+
 ## 1.1.0
 
 - Add `brainstorming` (user-invoked only: `/core:brainstorming`): spike, bounded and architectural paths with approval gates before implementation. Adapted from obra/superpowers (MIT, see the skill's LICENSE): the browser visual companion is left out (its launcher scripts were missing and it loads a remote logo), and the plan step works without the writing-plans skill.
 - SessionStart hook no longer lists skills marked `disable-model-invocation: true`.
-- business-tech-docs-word: every section that follows a framework states it ("Based on <Framework>: <how>"), and the first page lists the frameworks with their sections. Application documents in `<api-project>/docs/` are left to `/code-scan:scan`.
-- fullstack-quality-gate: after merge, run `/code-scan:scan` to update the Security Scan Findings and Project Documentation Word documents.
 
 ## 1.0.0
 
