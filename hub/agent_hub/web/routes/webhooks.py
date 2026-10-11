@@ -25,7 +25,9 @@ MESSAGES.update(
 )
 
 
-async def _page(request: Request, db: DB, user: WebAdmin, settings: SettingsDep, created: tuple[str, str] | None = None) -> Response:
+async def _page(
+    request: Request, db: DB, user: WebAdmin, settings: SettingsDep, created: tuple[str, str] | None = None
+) -> Response:
     hooks = (await db.scalars(select(Webhook).order_by(Webhook.created_at))).all()
     message = MESSAGES.get(request.query_params.get("msg", ""))
     resp = render(

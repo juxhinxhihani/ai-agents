@@ -118,7 +118,12 @@ async def send_one(
 
 
 async def deliver(
-    sessionmaker: async_sessionmaker[AsyncSession], cipher: TokenCipher, base_url: str, event: str, target: str, meta: dict[str, Any]
+    sessionmaker: async_sessionmaker[AsyncSession],
+    cipher: TokenCipher,
+    base_url: str,
+    event: str,
+    target: str,
+    meta: dict[str, Any],
 ) -> None:
     async with sessionmaker() as db:
         hooks = (await db.scalars(select(Webhook).where(Webhook.enabled.is_(True)))).all()

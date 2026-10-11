@@ -7,7 +7,15 @@ from agent_hub import webhooks
 
 
 @pytest.mark.parametrize(
-    "url", ["http://example.com/hook", "ftp://example.com", "https://user:pw@example.com/x", "https:///x", "", "javascript:alert(1)"]
+    "url",
+    [
+        "http://example.com/hook",
+        "ftp://example.com",
+        "https://user:pw@example.com/x",
+        "https:///x",
+        "",
+        "javascript:alert(1)",
+    ],
 )
 def test_rejects_unsafe_urls(url: str) -> None:
     with pytest.raises(webhooks.WebhookError):
@@ -15,7 +23,9 @@ def test_rejects_unsafe_urls(url: str) -> None:
 
 
 def test_accepts_public_https_url() -> None:
-    assert webhooks.validate_url("  https://hooks.slack.com/services/T/B/X  ") == "https://hooks.slack.com/services/T/B/X"
+    assert (
+        webhooks.validate_url("  https://hooks.slack.com/services/T/B/X  ") == "https://hooks.slack.com/services/T/B/X"
+    )
 
 
 def test_signature_is_hmac_sha256_of_the_body() -> None:

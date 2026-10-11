@@ -6,7 +6,8 @@ GOOD_DESCRIPTION = "Use when writing or reviewing PostgreSQL migrations, or when
 
 def skill(body: str = "", description: str = GOOD_DESCRIPTION, extra: dict[str, bytes] | None = None) -> SkillFiles:
     text = f"---\nname: pg-migrations\ndescription: {description}\n---\n" + (
-        body or "# Migrations\n1. Check the lock level.\n2. Add the index concurrently.\n3. Test on a copy.\n4. Roll out.\n"
+        body
+        or "# Migrations\n1. Check the lock level.\n2. Add the index concurrently.\n3. Test on a copy.\n4. Roll out.\n"
     )
     return SkillFiles("pg-migrations", description, {"SKILL.md": text.encode(), **(extra or {})})
 
