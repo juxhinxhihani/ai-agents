@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Quality kit `claude-commit-guard.sh`: only the options of the `git commit` call itself are checked. `sed -n` or `grep -n` elsewhere in the same command no longer counts as `--no-verify`; `-n` inside a flag cluster (`-anm`), `git -C <dir> commit`, `bash -c "..."`, `$(...)` and `git -c core.hooksPath=... commit` (hook bypass) are now caught.
+
 ## 1.2.0
 
 - business-tech-docs-word: every section that follows a framework states it ("Based on <Framework>: <how>"), and the first page lists the frameworks with their sections. Application documents in `<api-project>/docs/` are left to `/code-scan:scan`.
