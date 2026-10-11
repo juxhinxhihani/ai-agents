@@ -1,4 +1,8 @@
-"""MCP server at /mcp (Streamable HTTP, stateless, OAuth protected). Read-only, results filtered by grants."""
+"""MCP server at /mcp (Streamable HTTP, stateless, OAuth protected).
+
+Reads are filtered by grants. The only writes are skill drafts in the caller's own inbox (scope skills:draft):
+nothing reaches a plugin until the user reviews and promotes it in the web UI.
+"""
 
 import contextvars
 import json
@@ -19,9 +23,9 @@ from starlette.responses import JSONResponse
 from starlette.types import Receive, Scope, Send
 
 from agent_hub import __version__
-from agent_hub.auth.principal import Action, Principal
+from agent_hub.auth.principal import SCOPE_DRAFTS, SCOPE_MCP, Action, Principal, authorize
 from agent_hub.auth.resource import authenticate, require
-from agent_hub.catalogs import service
+from agent_hub.catalogs import drafts, service, usage
 from agent_hub.catalogs.service import CurrentPlugin
 from agent_hub.catalogs.storage import Storage
 from agent_hub.catalogs.zipcheck import parse_frontmatter
@@ -33,6 +37,8 @@ current_principal: contextvars.ContextVar[Principal | None] = contextvars.Contex
 
 AUDIT_SAMPLE = 0.1
 RATE_LIMIT = (120, 60)
+DRAFT_RATE_LIMIT = (60, 3600)
+CHALLENGE_SCOPE = f"{SCOPE_MCP} {SCOPE_DRAFTS}"
 PRECEDENCE = (
     "Precedence (highest first): the repository's CLAUDE.md / AGENTS.md, then the client plugin, "
     "then stack plugins, then core. When rules conflict, follow the higher one."
@@ -40,10 +46,14 @@ PRECEDENCE = (
 INSTRUCTIONS = (
     "Agent Hub serves your team's skills, agents, commands and coding standards. "
     "Call get_instructions first in a new task, then list_skills / search to find relevant skills "
-    "and get_skill to load one before following it."
+    "and get_skill to load one before following it. When the user wants to keep a workflow, prompt or "
+    "checklist for later, call save_skill: it goes to their Agent Hub inbox for review, not straight to the team."
 )
 
 READ_ONLY = t.ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+SAVES_DRAFT = t.ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
 
 
 def _schema(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
@@ -137,6 +147,44 @@ TOOLS = [
         annotations=READ_ONLY,
     ),
 ]
+DRAFT_TOOLS = [
+    t.Tool(
+        name="save_skill",
+        description=(
+            "Save a reusable skill (instructions an agent can follow later) as a draft in the user's Agent Hub inbox. "
+            "Use when the user asks to save, keep or remember a workflow, prompt, checklist or how-to as a skill. "
+            "Saving the same name again replaces the draft. Nothing is published until the user reviews it in the "
+            "hub; tell them the review link."
+        ),
+        input_schema=_schema(
+            {
+                "name": {"type": "string", "description": "Lowercase kebab-case name, e.g. weekly-status-report"},
+                "description": {
+                    "type": "string",
+                    "description": "When to use the skill, as one or two sentences an agent can match a task against",
+                },
+                "instructions": {
+                    "type": "string",
+                    "description": "Markdown body of SKILL.md: goal, steps, rules and a short example",
+                },
+                "files": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": 'Optional extra text files by relative path, e.g. {"references/checklist.md": "..."}',
+                },
+                "note": {"type": "string", "description": "Optional note for the review: where this came from, why"},
+            },
+            ["name", "description", "instructions"],
+        ),
+        annotations=SAVES_DRAFT,
+    ),
+    t.Tool(
+        name="list_drafts",
+        description="List the skill drafts waiting in the user's Agent Hub inbox, with review links.",
+        input_schema=_schema({}, []),
+        annotations=READ_ONLY,
+    ),
+]
 
 
 class ToolError(Exception):
@@ -149,6 +197,7 @@ class Ctx:
     principal: Principal
     storage: Storage
     settings: Settings
+    sessionmaker: async_sessionmaker[AsyncSession]
 
     async def current(self, catalog: str | None) -> list[CurrentPlugin]:
         readable = self.principal.readable_catalogs()
@@ -175,6 +224,9 @@ class Ctx:
             if item.name == name:
                 return cur, item
         raise ToolError(f"{kind} not found: {plugin}/{name}")
+
+    def inbox_url(self, draft: Any) -> str:
+        return f"{self.settings.base_url}/inbox/{draft.id}"
 
     def url(self, catalog: str, plugin: str, kind: str = "", name: str = "") -> str:
         anchor = f"#{kind}-{name}" if kind else ""
@@ -240,6 +292,7 @@ async def tool_get_skill(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
     content = service.read_text(c.storage, cur.version, item.path) or ""
     files = [p[len(folder) + 1 :] for p in service.list_files(c.storage, cur.version, folder) if p != item.path]
     footer = f"\n\n---\nExtra files (load with get_skill_file): {', '.join(files)}" if files else ""
+    await usage.record(c.sessionmaker, cur.catalog.slug, cur.plugin.name, "skill", item.name, "mcp")
     return _text(content + footer)
 
 
@@ -278,6 +331,7 @@ async def tool_get_instructions(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
 
 async def _get_kind(c: Ctx, a: dict[str, Any], kind: str, key: str) -> t.CallToolResult:
     cur, item = await c.item(a["plugin"], kind, a[key], a.get("catalog"))
+    await usage.record(c.sessionmaker, cur.catalog.slug, cur.plugin.name, kind, item.name, "mcp")
     return _text(service.read_text(c.storage, cur.version, item.path) or item.body)
 
 
@@ -317,6 +371,61 @@ async def tool_search(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
     return _json({"results": results})
 
 
+async def tool_save_skill(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
+    files = a.get("files")
+    if files is not None and not isinstance(files, dict):
+        raise ToolError("files must be an object of relative path -> text")
+    note = a.get("note") if isinstance(a.get("note"), str) else None
+    if not await ratelimit.hit(c.db, f"draft:{c.principal.user_id}", *DRAFT_RATE_LIMIT):
+        raise ToolError("draft limit reached (60 per hour); try again later")
+    try:
+        skill = drafts.from_text(a["name"], a["description"], a["instructions"], files)
+        saved = await drafts.save(
+            c.db, c.principal.user_id, skill, source="mcp", client_id=c.principal.client_id, note=note
+        )
+    except drafts.DraftError as exc:
+        await c.db.rollback()
+        raise ToolError(str(exc)) from exc
+    review_url = c.inbox_url(saved.draft)
+    await audit.record(
+        c.db,
+        "draft.saved",
+        actor_user_id=c.principal.user_id,
+        actor_client_id=c.principal.client_id,
+        target_type="skill_draft",
+        target_id=skill.name,
+        meta={"via": "mcp", "status": saved.status, "files": len(skill.files)},
+    )
+    verb = {"created": "Saved", "updated": "Updated", "unchanged": "Already saved (no changes)"}[saved.status]
+    return _json(
+        {
+            "name": skill.name,
+            "status": saved.status,
+            "files": sorted(skill.files),
+            "review_url": review_url,
+            "message": f"{verb} in your Agent Hub inbox. Nothing is published until you review it: {review_url}",
+        }
+    )
+
+
+async def tool_list_drafts(c: Ctx, _: dict[str, Any]) -> t.CallToolResult:
+    rows = await drafts.list_for(c.db, c.principal.user_id)
+    return _json(
+        {
+            "inbox_url": f"{c.settings.base_url}/inbox",
+            "drafts": [
+                {
+                    "name": d.name,
+                    "description": d.description,
+                    "updated_at": d.updated_at.isoformat(timespec="seconds"),
+                    "review_url": c.inbox_url(d),
+                }
+                for d in rows
+            ],
+        }
+    )
+
+
 async def tool_fetch(c: Ctx, a: dict[str, Any]) -> t.CallToolResult:
     ident = str(a.get("id", ""))
     kind, _, rest = ident.partition(":")
@@ -354,8 +463,15 @@ HANDLERS: dict[str, Callable[[Ctx, dict[str, Any]], Awaitable[t.CallToolResult]]
     "get_command": tool_get_command,
     "search": tool_search,
     "fetch": tool_fetch,
+    "save_skill": tool_save_skill,
+    "list_drafts": tool_list_drafts,
 }
-REQUIRED = {tool.name: tool.input_schema.get("required", []) for tool in TOOLS}
+REQUIRED = {tool.name: tool.input_schema.get("required", []) for tool in [*TOOLS, *DRAFT_TOOLS]}
+DRAFT_TOOL_NAMES = {tool.name for tool in DRAFT_TOOLS}
+
+
+def can_draft(principal: Principal | None) -> bool:
+    return authorize(principal, Action.DRAFTS).allowed
 
 
 def build_server(app: FastAPI) -> Server[Any]:
@@ -366,10 +482,10 @@ def build_server(app: FastAPI) -> Server[Any]:
             raise ToolError("not authenticated")
         sessionmaker: async_sessionmaker[AsyncSession] = app.state.sessionmaker
         async with sessionmaker() as db:
-            yield Ctx(db, principal, app.state.storage, app.state.settings)
+            yield Ctx(db, principal, app.state.storage, app.state.settings, sessionmaker)
 
     async def list_tools(_: ServerRequestContext[Any], __: t.PaginatedRequestParams | None) -> t.ListToolsResult:
-        return t.ListToolsResult(tools=TOOLS)
+        return t.ListToolsResult(tools=TOOLS + DRAFT_TOOLS if can_draft(current_principal.get()) else TOOLS)
 
     async def call_tool(_: ServerRequestContext[Any], params: t.CallToolRequestParams) -> t.CallToolResult:
         handler = HANDLERS.get(params.name)
@@ -378,6 +494,9 @@ def build_server(app: FastAPI) -> Server[Any]:
             return t.CallToolResult(
                 content=[t.TextContent(type="text", text=f"unknown tool: {params.name}")], is_error=True
             )
+        if params.name in DRAFT_TOOL_NAMES and not can_draft(current_principal.get()):
+            text = "this connection may not save drafts: reconnect Agent Hub and approve 'Save skill drafts'"
+            return t.CallToolResult(content=[t.TextContent(type="text", text=text)], is_error=True)
         missing = [k for k in REQUIRED[params.name] if not isinstance(args.get(k), str) or not args[k]]
         if missing:
             return t.CallToolResult(
@@ -520,7 +639,7 @@ class McpEndpoint:
         async with self.app.state.sessionmaker() as db:
             try:
                 principal = await authenticate(
-                    request, db, settings, mcp=True, allow_session=False, challenge_scope="mcp"
+                    request, db, settings, mcp=True, allow_session=False, challenge_scope=CHALLENGE_SCOPE
                 )
                 require(principal, settings, Action.MCP_USE, mcp=True)
             except HTTPException as exc:

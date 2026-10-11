@@ -1,0 +1,8 @@
+{
+  "name": "ai-engineering",
+  "version": "1.0.0",
+  "description": "Standards for building agentic and LLM features: writing skills, designing agents, MCP servers, prompt evals and LLM app safety, plus skill and agent reviewers.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["ai", "agents", "skills", "mcp", "evals", "prompt-injection"]
+}

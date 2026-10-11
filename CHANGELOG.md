@@ -4,6 +4,33 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Fixed (stale styles after deploys)
+- CSS, JS and icon URLs carry a content hash (`?v=`), so a deploy is never shown with a cached old stylesheet; the sidebar account area stays visible while scrolling (also a `100vh` fallback for browsers without `dvh`).
+
+### Changed (sidebar)
+- Navigation grouped into Browse, Insights, Your work and Admin; the desktop link list scrolls while the account area stays pinned; theme is a three-button switch; the mobile menu scrolls, has larger tap targets, includes theme and Sign out, and closes on Escape or an outside tap.
+
+### Added (webhooks)
+- Outgoing webhooks (`/webhooks`, admin, migration `0004`): signed JSON messages (HMAC-SHA256, Slack-compatible `text`) when a plugin is published, a skill is added, drafts are added or a version is yanked. Public https targets only, no redirects, secret shown once.
+
+### Added (pages, quality and security gate)
+- Pages: Search (`/search`), What's new (`/whats-new`), Usage (`/usage`, migration `0003`), Quality (`/quality`), plugin version comparison (`/catalogs/{catalog}/{plugin}/diff`) and an admin Status page (`/status`).
+- Skill checker (`skill_lint`): blocks leaked secrets, warns on weak descriptions, size, personal paths and injection phrases; shown in the Inbox, returned by the draft API.
+- Plugin `ai-engineering` 1.0.0: `writing-skills`, `agent-design`, `mcp-server-design`, `prompt-evals`, `llm-app-safety`, two review agents and two commands.
+- `scripts/security-scan.sh` (gitleaks, semgrep, bandit, pip-audit, trivy files and image, hadolint, shellcheck, osv-scanner, optional ZAP) used by `hub/deploy/deploy-local.sh` (the CI job `scans` is prepared in `docs/ci/hub-ci-scans.patch`, not yet applied), which now blocks on failures and appends a row to `docs/deployments.md`.
+- `hub/deploy/deploy-local.sh` and `docker-compose.local.yml` for building and deploying from the host; nightly encrypted backups enabled on the server.
+
+### Added (frontend plugin and brainstorming)
+- `plugins/frontend` 1.0.0 (standards catalog): `react-microfrontend` skill for React micro-frontends mounted by a portal shell through single-spa (global rules plus 13 folder rules as references; app and package names are placeholders; no styling library prescribed) and `/frontend:setup-microfrontend` to write `AGENTS.md`, `CLAUDE.md` and `.claude/rules` into a micro-frontend repo.
+- core 1.1.0: `brainstorming` skill (user-invoked only), adapted from obra/superpowers (MIT) without the browser visual companion; the SessionStart hook skips user-invoked skills.
+
+### Added (skill inbox)
+- Private per-user Inbox of skill drafts (`skill_drafts` table, migration `0002`), never served until promoted.
+- MCP tools `save_skill` and `list_drafts` (new scope `skills:draft`, requested by default for MCP connections): save a skill from any chat on any device.
+- `GET/POST /api/drafts` and CLI commands `agent-hub save`, `agent-hub import` (bulk import of local skills, skipping ones the hub or inbox already has and folders synced from the hub) and `agent-hub export-plugin` (write a plugin's hub version into the git checkout).
+- Web UI: Inbox and draft review pages (every file shown), download, discard, and "Add and publish" into an existing plugin or a new plugin; dashboard notice; nav entry.
+- Clear error when SKILL.md frontmatter is not valid YAML.
+
 ### Added (phase 8)
 - Plugins: core (7 skills, SessionStart standards hook, 3 commands, 2 review agents, CLAUDE.md/AGENTS.md templates, quality kit), stack-dotnet (5 skills, verified API scaffold), stack-react (6 skills, verified Vite scaffold), stack-sqlserver, stack-postgres (4 skills each, sqlfluff configs, reviewers), design (2 skills).
 - Client plugin template with its own CI/release workflow and `scripts/new-client.sh`.

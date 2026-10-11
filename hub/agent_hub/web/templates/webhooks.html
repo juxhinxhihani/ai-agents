@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, confirm_dialog, copy_field with context %}
+{% block title %}Webhooks{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Webhooks</h1><p>Send a signed message to another system when a plugin version is published, a skill is added or a version is yanked. Slack incoming webhooks work as they are.</p></div></div>
+{% include "_message.html" %}
+
+{% if created %}
+<section class="panel stack" aria-labelledby="new-secret">
+  <h2 id="new-secret">Signing secret for {{ created[0] }}</h2>
+  <p>Copy it now: it is shown only once. Receivers verify each message with <code>X-AgentHub-Signature</code> (HMAC-SHA256 of the raw body, hex, prefixed <code>sha256=</code>).</p>
+  {{ copy_field("new-webhook-secret", created[1]) }}
+</section>
+{% endif %}
+
+{% if hooks %}
+<div class="table-wrap"><table class="stack-mobile">
+  <thead><tr><th>Name</th><th>URL</th><th>Events</th><th>Last delivery</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for h in hooks %}
+    <tr>
+      <td data-label="Name"><strong>{{ h.name }}</strong>{% if not h.enabled %} <span class="badge">disabled</span>{% endif %}</td>
+      <td data-label="URL" class="mono-cell">{{ h.url.split("/")[2] }}<span class="muted">/…</span></td>
+      <td data-label="Events">{% for e in h.events %}<code>{{ e }}</code> {% endfor %}</td>
+      <td data-label="Last delivery" class="mono-cell">
+        {% if h.last_at %}{{ h.last_at.strftime("%Y-%m-%d %H:%M") }}
+          {% if h.last_error %}<span class="badge badge-danger">{{ h.last_error }}</span>{% else %}<span class="badge badge-success">{{ h.last_status }}</span>{% endif %}
+        {% else %}never{% endif %}
+      </td>
+      <td data-label="Actions" class="actions"><div class="row justify-end">
+        <form method="post" action="/webhooks/{{ h.id }}/test">{{ csrf() }}<button class="btn btn-sm" type="submit">Send test</button></form>
+        <form method="post" action="/webhooks/{{ h.id }}/toggle">{{ csrf() }}<button class="btn btn-sm" type="submit">{{ "Disable" if h.enabled else "Enable" }}</button></form>
+        <button class="btn btn-sm btn-danger" type="button" data-dialog-open="del-{{ h.id }}">{{ icon("trash") }}Delete</button>
+        {{ confirm_dialog("del-" ~ h.id, "Delete " ~ h.name ~ "?", "The target stops receiving messages.", "/webhooks/" ~ h.id ~ "/delete", "Delete webhook") }}
+      </div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="panel empty"><h3>No webhooks yet</h3><p>Add one below.</p></div>
+{% endif %}
+
+<section class="section">
+  <h2>Add a webhook</h2>
+  <form method="post" action="/webhooks" class="panel stack">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" required maxlength="100" placeholder="Team Slack"></div>
+      <div class="field"><label for="url">URL</label><input id="url" name="url" type="url" required maxlength="500" placeholder="https://hooks.slack.com/services/..." aria-describedby="url-help"><p class="help" id="url-help">Public https only. Redirects are not followed.</p></div>
+    </div>
+    <fieldset class="field"><legend>Events</legend>
+      {% for key, label in events.items() %}<label class="check"><input type="checkbox" name="events" value="{{ key }}" checked> {{ label }} <code>{{ key }}</code></label>{% endfor %}
+    </fieldset>
+    <div><button class="btn btn-primary" type="submit">Create webhook</button></div>
+  </form>
+</section>
+{% endblock %}

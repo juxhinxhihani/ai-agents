@@ -11,10 +11,12 @@ from __future__ import annotations
 import argparse
 import contextlib
 import difflib
+import hashlib
 import io
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess  # nosec B404
 import sys
@@ -203,7 +205,8 @@ def http(
         raise CliError("refusing non-HTTP URL: %s" % url)
     req = urllib.request.Request(url, data=payload, method=method, headers=hdrs)  # noqa: S310
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosec B310
+        # scheme is limited to http(s) above, so file:// and other schemes cannot reach urlopen
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310  # nosec B310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             return resp.status, resp.read(), {k.lower(): v for k, v in resp.headers.items()}
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(), {k.lower(): v for k, v in exc.headers.items()}
@@ -301,7 +304,7 @@ def cmd_login(args: argparse.Namespace) -> int:
         url + "/oauth/device_authorization",
         data={
             "client_id": CLIENT_ID,
-            "scope": "catalog:read skills:read mcp",
+            "scope": "catalog:read skills:read mcp skills:draft",
             "resource": url,
         },
     )
@@ -747,6 +750,342 @@ def cmd_push_claude_skills(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- inbox: save, import, export-plugin
+
+SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+SKIP_NAMES = {".git", ".svn", "__pycache__", "node_modules", ".DS_Store", MANAGED_MARKER, ".venv"}
+MAX_SKILL_BYTES = 5 * 1024 * 1024
+
+
+def content_digest(files: dict[str, bytes]) -> str:
+    """Same value the hub stores for drafts: paths plus contents, independent of zip layout."""
+    digest = hashlib.sha256()
+    for path in sorted(files):
+        digest.update(path.encode() + b"\0" + hashlib.sha256(files[path]).digest())
+    return digest.hexdigest()
+
+
+def frontmatter_field(text: str, key: str) -> str | None:
+    """Read one top-level scalar from SKILL.md frontmatter (stdlib only; the hub does the full YAML parse)."""
+    if not text.startswith("---"):
+        return None
+    block = text[3:].split("\n---", 1)[0]
+    match = re.search(r"^%s:[ \t]*(.*?)[ \t]*$" % re.escape(key), block, re.MULTILINE)
+    if not match:
+        return None
+    value = match.group(1)
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        value = value[1:-1]
+    return value or None
+
+
+def read_skill_dir(folder: Path) -> tuple[dict[str, bytes], list[str]]:
+    """Files of a skill folder (relative POSIX paths). Symlinked files inside it are skipped and reported."""
+    files: dict[str, bytes] = {}
+    skipped: list[str] = []
+    total = 0
+    for dirpath, dirnames, filenames in os.walk(str(folder)):
+        base = Path(dirpath)
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_NAMES and not (base / d).is_symlink())
+        for name in sorted(filenames):
+            path = base / name
+            rel = path.relative_to(folder).as_posix()
+            if name in SKIP_NAMES:
+                continue
+            if path.is_symlink():
+                skipped.append(rel)
+                continue
+            files[rel] = path.read_bytes()
+            total += len(files[rel])
+            if total > MAX_SKILL_BYTES:  # stop reading; LocalSkill.problem() reports the size
+                return files, skipped
+    return files, skipped
+
+
+def skill_zip(name: str, files: dict[str, bytes]) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for rel in sorted(files):
+            zf.writestr(zipfile.ZipInfo("%s/%s" % (name, rel), (1980, 1, 1, 0, 0, 0)), files[rel])
+    return out.getvalue()
+
+
+def files_from_zip(data: bytes) -> dict[str, bytes]:
+    """Files of a .skill zip with the single top folder (if any) removed."""
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        names = [
+            i.filename
+            for i in zf.infolist()
+            if not i.is_dir() and not i.filename.startswith("__MACOSX/") and not i.filename.endswith(".DS_Store")
+        ]
+        tops = {n.split("/", 1)[0] for n in names}
+        prefix = "" if "SKILL.md" in names or len(tops) != 1 else next(iter(tops)) + "/"
+        return {n[len(prefix) :]: zf.read(n) for n in names if n.startswith(prefix)}
+
+
+class LocalSkill:
+    def __init__(self, source: str, files: dict[str, bytes], skipped: list[str] | None = None) -> None:
+        self.source = source
+        self.files = files
+        self.skipped = skipped or []
+        text = files.get("SKILL.md", b"").decode("utf-8", errors="replace")
+        self.name = frontmatter_field(text, "name") or ""
+        self.description = frontmatter_field(text, "description") or ""
+        self.digest = content_digest(files)
+
+    def problem(self) -> str | None:
+        if "SKILL.md" not in self.files:
+            return "no SKILL.md"
+        if not SKILL_NAME_RE.match(self.name):
+            return "frontmatter name missing or not lowercase kebab-case"
+        if len(self.description) < 10 and not re.search(r"^description:[ \t]*[>|]", self._front(), re.MULTILINE):
+            return "frontmatter description missing (say when to use the skill)"
+        if sum(len(v) for v in self.files.values()) > MAX_SKILL_BYTES:
+            return "larger than 5 MB"
+        return None
+
+    def _front(self) -> str:
+        text = self.files.get("SKILL.md", b"").decode("utf-8", errors="replace")
+        return text[3:].split("\n---", 1)[0] if text.startswith("---") else ""
+
+    def archive(self) -> bytes:
+        return skill_zip(self.name, self.files)
+
+
+def load_local_skill(path: Path) -> LocalSkill:
+    if path.is_file():
+        return LocalSkill(str(path), files_from_zip(path.read_bytes()))
+    files, skipped = read_skill_dir(path)
+    return LocalSkill(str(path), files, skipped)
+
+
+def default_skill_dirs() -> list[Path]:
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return [claude / "skills", codex / "skills", Path.home() / ".agents" / "skills"]
+
+
+def find_skills(paths: list[Path]) -> tuple[list[Path], list[Path]]:
+    """Skill folders and .skill files under `paths`. Second list: folders synced from the hub (never imported)."""
+    found: list[Path] = []
+    managed: list[Path] = []
+    seen: set[str] = set()
+
+    def add(candidate: Path) -> None:
+        key = str(candidate.resolve())
+        if key in seen:
+            return
+        seen.add(key)
+        if candidate.is_dir() and (candidate / MANAGED_MARKER).exists():
+            managed.append(candidate)
+        else:
+            found.append(candidate)
+
+    for path in paths:
+        if (path.is_file() and path.suffix in (".skill", ".zip")) or (path / "SKILL.md").is_file():
+            add(path)
+        elif path.is_dir():
+            for child in sorted(path.iterdir()):
+                if (child / "SKILL.md").is_file() or (child.is_file() and child.suffix == ".skill"):
+                    add(child)
+    return found, managed
+
+
+def hub_skill_digests(url: str) -> dict[str, set[str]]:
+    """name -> content digests of every skill the hub serves to you."""
+    out: dict[str, set[str]] = {}
+    for catalog in [c["slug"] for c in api(url, "/api/catalogs")]:
+        with zipfile.ZipFile(io.BytesIO(download_bundle(url, catalog))) as zf:
+            folders: dict[str, dict[str, bytes]] = {}
+            for info in zf.infolist():
+                if not info.is_dir() and "/" in info.filename:
+                    top, rel = info.filename.split("/", 1)
+                    folders.setdefault(top, {})[rel] = zf.read(info)
+        for files in folders.values():
+            text = files.get("SKILL.md", b"").decode("utf-8", errors="replace")
+            name = frontmatter_field(text, "name")
+            if name:
+                out.setdefault(name, set()).add(content_digest(files))
+    return out
+
+
+def inbox_digests(url: str) -> dict[str, str]:
+    status, payload = http_json("GET", url + "/api/drafts", headers=auth_headers(url))
+    if status == 403:
+        raise CliError(DRAFT_SCOPE_HELP)
+    if status != 200 or not isinstance(payload, list):
+        raise CliError("/api/drafts returned HTTP %s" % status)
+    return {d["name"]: d["sha256"] for d in payload}
+
+
+DRAFT_SCOPE_HELP = (
+    "your sign-in cannot save drafts (scope skills:draft): run `agent-hub login` again, "
+    "or use a token that includes skills:draft"
+)
+
+
+def upload_draft(url: str, skill: LocalSkill, note: str) -> dict[str, Any]:
+    boundary = "agenthub" + uuid.uuid4().hex
+    body = io.BytesIO()
+    body.write(('--%s\r\nContent-Disposition: form-data; name="note"\r\n\r\n' % boundary).encode())
+    body.write(note[:500].encode() + b"\r\n")
+    body.write(
+        (
+            '--%s\r\nContent-Disposition: form-data; name="file"; filename="%s.skill"\r\n'
+            "Content-Type: application/zip\r\n\r\n" % (boundary, skill.name)
+        ).encode()
+    )
+    body.write(skill.archive() + b"\r\n")
+    body.write(("--%s--\r\n" % boundary).encode())
+    headers = dict(auth_headers(url), **{"Content-Type": "multipart/form-data; boundary=" + boundary})
+    status, raw, _ = http("POST", url + "/api/drafts", body=body.getvalue(), headers=headers, timeout=60)
+    if status == 403:
+        raise CliError(DRAFT_SCOPE_HELP)
+    try:
+        payload = json.loads(raw.decode() or "null")
+    except ValueError:
+        payload = None
+    if status != 200 or not isinstance(payload, dict):
+        detail = payload.get("detail") if isinstance(payload, dict) else None
+        raise CliError("%s: %s" % (skill.name or skill.source, detail or "HTTP %s" % status))
+    return payload
+
+
+def cmd_save(args: argparse.Namespace) -> int:
+    url = hub_url(args.url)
+    path = Path(args.path).expanduser()
+    if not path.exists():
+        raise CliError("%s does not exist" % path)
+    if path.is_dir() and not (path / "SKILL.md").is_file():
+        raise CliError("%s has no SKILL.md; pass a skill folder or a .skill file" % path)
+    skill = load_local_skill(path)
+    problem = skill.problem()
+    if problem:
+        raise CliError("%s: %s" % (path, problem))
+    if skill.skipped:
+        print("Skipped symlinks: %s" % ", ".join(skill.skipped))
+    result = upload_draft(url, skill, args.note or "")
+    print("%s %s: %s" % (result["status"].capitalize(), result["name"], result["review_url"]))
+    return 0
+
+
+def cmd_import(args: argparse.Namespace) -> int:
+    url = hub_url(args.url)
+    roots = [Path(p).expanduser() for p in args.paths] or default_skill_dirs()
+    candidates, managed = find_skills([r for r in roots if r.exists()])
+    if not candidates:
+        print("No skills found in: %s" % ", ".join(str(r) for r in roots))
+        return 0
+    in_hub = hub_skill_digests(url)
+    in_inbox = inbox_digests(url)
+    to_upload: list[LocalSkill] = []
+    first_by_name: dict[str, LocalSkill] = {}
+    rows: list[tuple[str, str, str]] = []
+    for path in candidates:
+        skill = load_local_skill(path)
+        problem = skill.problem()
+        if problem:
+            rows.append((skill.name or path.name, "invalid: " + problem, skill.source))
+            continue
+        earlier = first_by_name.get(skill.name)
+        if earlier is not None:
+            same = "same content" if earlier.digest == skill.digest else "different content, kept the first"
+            rows.append((skill.name, "duplicate (%s)" % same, skill.source))
+            continue
+        first_by_name[skill.name] = skill
+        if skill.digest in in_hub.get(skill.name, set()):
+            rows.append((skill.name, "already in the hub", skill.source))
+        elif in_inbox.get(skill.name) == skill.digest:
+            rows.append((skill.name, "already in your inbox", skill.source))
+        else:
+            rows.append((skill.name, "changed vs hub" if skill.name in in_hub else "new", skill.source))
+            to_upload.append(skill)
+    for path in managed:
+        rows.append((path.name, "synced from the hub (skipped)", str(path)))
+    width = max(len(r[0]) for r in rows)
+    status_width = max(len(r[1]) for r in rows)
+    for name, status, source in rows:
+        print("%s  %s  %s" % (name.ljust(width), status.ljust(status_width), source))
+    if not to_upload:
+        print("\nNothing to import.")
+        return 0
+    print("\n%d skill(s) to save as drafts in your inbox. Nothing is published until you review them." % len(to_upload))
+    if args.dry_run or not confirm(args, "Upload them now?"):
+        return 0
+    failed = 0
+    for skill in to_upload:
+        try:
+            result = upload_draft(url, skill, "Imported by agent-hub from %s" % skill.source)
+            print("%s %s" % (result["status"], result["name"]))
+        except CliError as exc:
+            failed += 1
+            print("failed  %s" % exc, file=sys.stderr)
+    print("\nReview and publish them at %s/inbox" % url)
+    return 1 if failed else 0
+
+
+def plugin_root(names: list[str]) -> str:
+    manifests = [n for n in names if n.endswith(".claude-plugin/plugin.json") and n.count("/") <= 2]
+    if ".claude-plugin/plugin.json" in manifests:
+        return ""
+    if len(manifests) == 1:
+        return manifests[0][: -len(".claude-plugin/plugin.json")]
+    raise CliError("archive has no .claude-plugin/plugin.json")
+
+
+def cmd_export_plugin(args: argparse.Namespace) -> int:
+    url = hub_url(args.url)
+    catalog, _, plugin = args.plugin.partition("/")
+    if not plugin:
+        catalog, plugin = "standards", catalog
+    listed = [p for p in api(url, "/api/catalogs/%s/plugins" % urllib.parse.quote(catalog)) if p["name"] == plugin]
+    if not listed:
+        raise CliError("plugin %s not found in %s" % (plugin, catalog))
+    target = Path(args.dir).expanduser() if args.dir else Path("plugins") / plugin
+    if not args.dir and not target.is_dir():
+        raise CliError("%s not found; pass the plugin folder of your git checkout as DIR" % target)
+    status, raw, _ = http("GET", listed[0]["archive_url"], headers=auth_headers(url), timeout=60)
+    if status != 200:
+        raise CliError("download failed (HTTP %s)" % status)
+    if hashlib.sha256(raw).hexdigest() != listed[0]["sha256"]:
+        raise CliError("downloaded archive does not match its sha256")
+    changes: list[tuple[Path, bytes]] = []
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        names = [i.filename for i in zf.infolist() if not i.is_dir()]
+        root = plugin_root(names)
+        remote = set()
+        for name in names:
+            rel = name[len(root) :]
+            parts = Path(rel).parts
+            if not name.startswith(root) or not rel or ".." in parts or rel.startswith("/") or "\\" in rel:
+                continue
+            remote.add(rel)
+            data = zf.read(name)
+            dest = target / rel
+            if not dest.exists() or dest.read_bytes() != data:
+                changes.append((dest, data))
+    local_only = sorted(
+        p.relative_to(target).as_posix()
+        for p in target.rglob("*")
+        if target.exists() and p.is_file() and p.relative_to(target).as_posix() not in remote
+    )
+    print("%s/%s %s -> %s" % (catalog, plugin, listed[0]["version"], target))
+    for dest, _ in changes:
+        print("  %s %s" % ("update" if dest.exists() else "add   ", dest.relative_to(target).as_posix()))
+    if local_only:
+        print("Only in %s (left as is): %s" % (target, ", ".join(local_only)))
+    if not changes:
+        print("Already up to date.")
+        return 0
+    if args.dry_run or not confirm(args, "Write %d file(s)?" % len(changes)):
+        return 0
+    for dest, data in changes:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    print("Done. Review with `git diff`, then commit so the next release keeps these files.")
+    return 0
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -780,6 +1119,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--yes", action="store_true")
     s.set_defaults(func=cmd_init_repo)
+    s = sub.add_parser("save", help="save one skill folder or .skill file as a draft in your hub inbox")
+    s.add_argument("path")
+    s.add_argument("--note", help="note shown when you review the draft")
+    s.set_defaults(func=cmd_save)
+    s = sub.add_parser(
+        "import",
+        help="save every local skill the hub does not have yet as drafts (default: ~/.claude, ~/.codex, ~/.agents)",
+    )
+    s.add_argument("paths", nargs="*", help="skill folders, folders of skills, or .skill files")
+    s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--yes", action="store_true")
+    s.set_defaults(func=cmd_import)
+    s = sub.add_parser("export-plugin", help="write a plugin's current hub version into your git checkout")
+    s.add_argument("plugin", help="catalog/plugin, e.g. standards/core (catalog defaults to standards)")
+    s.add_argument("dir", nargs="?", help="plugin folder to update (default: plugins/<plugin>)")
+    s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--yes", action="store_true")
+    s.set_defaults(func=cmd_export_plugin)
     s = sub.add_parser("push-claude-skills", help="upload a catalog's skills to the Claude API Skills endpoint")
     s.add_argument("--catalog", default="standards")
     s.add_argument("--dry-run", action="store_true")

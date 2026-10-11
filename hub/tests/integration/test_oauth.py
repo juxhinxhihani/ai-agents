@@ -133,7 +133,7 @@ def test_protected_resource_metadata(client: TestClient) -> None:
     assert mcp.json() == {
         "resource": f"{BASE_URL}/mcp",
         "authorization_servers": [BASE_URL],
-        "scopes_supported": ["mcp"],
+        "scopes_supported": ["mcp", "skills:draft"],
         "bearer_methods_supported": ["header"],
         "resource_name": "Agent Hub MCP",
         "resource_documentation": f"{BASE_URL}/connect",

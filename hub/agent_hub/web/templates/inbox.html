@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf with context %}
+{% block title %}Inbox{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Inbox</h1><p>Skill drafts you saved from a chat, the CLI or an upload. Nobody else sees them until you add them to a plugin.</p></div>
+</div>
+{% include "_message.html" %}
+
+{% if drafts %}
+<form method="post" action="/inbox/promote" class="stack">
+  {{ csrf() }}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th><span class="sr-only">Select</span></th><th>Draft</th><th>When to use</th><th>From</th><th>Updated</th></tr></thead>
+    <tbody>
+    {% for d in drafts %}
+      <tr>
+        <td data-label="Select"><input type="checkbox" name="drafts" value="{{ d.id }}" aria-label="Select {{ d.name }}"></td>
+        <td data-label="Draft"><a href="/inbox/{{ d.id }}"><code>{{ d.name }}</code></a><div class="muted">{{ d.file_count }} file{{ "s" if d.file_count != 1 }}</div></td>
+        <td data-label="When to use">{{ d.description }}</td>
+        <td data-label="From">{{ clients.get(d.client_id) or sources[d.source] }}</td>
+        <td data-label="Updated" class="mono-cell">{{ d.updated_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "_promote.html" %}
+</form>
+{% else %}
+<div class="panel empty">
+  <h3>No drafts</h3>
+  <p>In a chat connected to Agent Hub, ask "save this as a skill". From a terminal: <code>agent-hub save ./my-skill</code>, or <code>agent-hub import</code> for every skill on your machine.</p>
+</div>
+{% endif %}
+
+<section class="section">
+  <h2>Upload a draft</h2>
+  <form method="post" action="/inbox/upload" enctype="multipart/form-data" class="panel stack">
+    {{ csrf() }}
+    <div class="field">
+      <label for="draft-file">.skill file</label>
+      <input id="draft-file" name="file" type="file" accept=".skill,.zip" required aria-describedby="draft-help">
+      <p class="help" id="draft-help">A zip with one folder holding <code>SKILL.md</code> (frontmatter <code>name</code> and <code>description</code>). A draft with the same name is replaced. Max 5 MB, {{ max_drafts }} drafts.</p>
+    </div>
+    <div><button class="btn" type="submit">{{ icon("tray-arrow-down") }}Save draft</button></div>
+  </form>
+</section>
+{% endblock %}

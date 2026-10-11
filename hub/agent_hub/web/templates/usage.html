@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Usage{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Usage</h1><p>How often skills, agents, commands and plugins are fetched, by MCP clients and downloads. Counts only, no user data.</p></div>
+  <nav class="row" aria-label="Time range">
+    {% for r in ranges %}<a class="btn btn-sm{% if r == days %} btn-primary{% endif %}" href="/usage?days={{ r }}"{% if r == days %} aria-current="page"{% endif %}>{{ r }} days</a>{% endfor %}
+  </nav>
+</div>
+
+<section class="section">
+  <h2>{{ total }} fetch{{ "es" if total != 1 }} in the last {{ days }} days</h2>
+  {% if total %}
+  <div class="panel" role="img" aria-label="Fetches per day, peak {{ peak }}">
+    <svg viewBox="0 0 {{ series | length * 10 }} 60" width="100%" height="80" preserveAspectRatio="none" aria-hidden="true">
+      {% for day, n in series %}<rect x="{{ loop.index0 * 10 + 1 }}" y="{{ 58 - (56 * n / peak) if peak else 58 }}" width="8" height="{{ (56 * n / peak) if peak else 0 }}" fill="currentColor" opacity="0.65"><title>{{ day }}: {{ n }}</title></rect>{% endfor %}
+    </svg>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Most used</h2>
+  {% if rows %}
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Name</th><th>Type</th><th>Plugin</th><th class="num">Total</th><th class="num">Via MCP</th><th class="num">Downloads</th><th>Last used</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="Name"><strong>{{ r.name }}</strong></td>
+        <td data-label="Type"><span class="badge">{{ r.kind }}</span></td>
+        <td data-label="Plugin"><a href="/catalogs/{{ r.catalog }}/{{ r.plugin }}">{{ r.plugin }}</a> <span class="muted mono">{{ r.catalog }}</span></td>
+        <td data-label="Total" class="num">{{ r.total }}</td>
+        <td data-label="Via MCP" class="num">{{ r.mcp }}</td>
+        <td data-label="Downloads" class="num">{{ r.downloads }}</td>
+        <td data-label="Last used" class="mono">{{ r.last_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel empty"><h3>No usage yet</h3><p>Counting started with this release. Fetches by MCP clients, plugin installs and skill downloads appear here.</p></div>
+  {% endif %}
+</section>
+
+{% if unused %}
+<section class="section">
+  <h2>Skills not used in {{ days }} days</h2>
+  <p class="muted">Candidates to improve (does the description say when to use it?) or retire. Skills installed through a plugin in Claude Code load locally and are not counted here.</p>
+  <div class="table-wrap"><table class="stack-mobile">
+    <thead><tr><th>Skill</th><th>Plugin</th></tr></thead>
+    <tbody>
+    {% for cur, name in unused %}
+      <tr><td data-label="Skill"><code>{{ name }}</code></td><td data-label="Plugin"><a href="/catalogs/{{ cur.catalog.slug }}/{{ cur.plugin.name }}">{{ cur.plugin.name }}</a> <span class="muted mono">{{ cur.catalog.slug }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

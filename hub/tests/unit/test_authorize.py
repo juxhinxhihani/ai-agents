@@ -49,6 +49,10 @@ CLIENT = {"standards": "reader", "client-acme": "publisher"}
         (make("oauth", scopes=("catalog:read",)), Action.SKILLS_READ, "standards", 403),
         (make("oauth", scopes=("mcp",)), Action.MCP_USE, None, 200),
         (make("oauth", scopes=("catalog:read",)), Action.MCP_USE, None, 403),
+        (make(), Action.DRAFTS, None, 200),  # any active user has an inbox
+        (make("oauth", scopes=("mcp", "skills:draft")), Action.DRAFTS, None, 200),
+        (make("oauth", scopes=("mcp",)), Action.DRAFTS, None, 403),
+        (make(active=False), Action.DRAFTS, None, 401),
         (
             make("pat", grants=CLIENT, scopes=("catalog:read",), token_catalogs=frozenset({"standards"})),
             Action.CATALOG_READ,

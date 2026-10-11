@@ -5,7 +5,7 @@ from fastapi.responses import Response
 
 from agent_hub.auth.principal import Action
 from agent_hub.auth.resource import authenticate, require
-from agent_hub.catalogs import bundles, marketplace, service
+from agent_hub.catalogs import bundles, marketplace, service, usage
 from agent_hub.catalogs.storage import Storage
 from agent_hub.web.deps import DB, SettingsDep
 
@@ -51,6 +51,7 @@ async def get_archive(
     if _not_modified(request, etag):
         return Response(status_code=304, headers=headers)
     data = storage_of(request).get(ver.storage_key)
+    await usage.record(request.app.state.sessionmaker, catalog, plugin, "plugin", plugin, "archive")
     headers["Content-Disposition"] = f'attachment; filename="{plugin}-{version}.zip"'
     return Response(data, media_type="application/zip", headers=headers)
 
@@ -85,6 +86,7 @@ async def get_single_skill(
     if not items:
         raise HTTPException(404, "not found")
     data = bundles.build_single(storage_of(request), current[0], items[0])
+    await usage.record(request.app.state.sessionmaker, catalog, plugin, "skill", skill, "download")
     return Response(
         data,
         media_type="application/zip",

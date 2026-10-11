@@ -9,10 +9,12 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -194,6 +196,37 @@ class PluginItem(Base):
     )
 
 
+class UsageDaily(Base):
+    """How often a skill, agent, command or plugin was fetched, per day and channel. Counts only: no user data."""
+
+    __tablename__ = "usage_daily"
+    day: Mapped[Any] = mapped_column(Date, primary_key=True)
+    catalog: Mapped[str] = mapped_column(String(80), primary_key=True)
+    plugin: Mapped[str] = mapped_column(String(80), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)  # skill, agent, command, plugin
+    name: Mapped[str] = mapped_column(String(120), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(20), primary_key=True)  # mcp, archive, download
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    last_at: Mapped[datetime] = _ts(default_now=True)
+
+
+class Webhook(Base):
+    """An outgoing webhook configured by an admin. The signing secret is stored encrypted."""
+
+    __tablename__ = "webhooks"
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(100))
+    url: Mapped[str] = mapped_column(String(500))
+    secret_enc: Mapped[str] = mapped_column(Text)
+    events: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_by: Mapped[uuid.UUID | None] = _fk("users.id", nullable=True, ondelete="SET NULL")
+    created_at: Mapped[datetime] = _ts(default_now=True)
+    last_at: Mapped[datetime | None] = _ts(nullable=True)
+    last_status: Mapped[int | None] = mapped_column(Integer)
+    last_error: Mapped[str | None] = mapped_column(String(300))
+
+
 class Pin(Base):
     __tablename__ = "pins"
     __table_args__ = (UniqueConstraint("catalog_id", "plugin_id"),)
@@ -202,6 +235,29 @@ class Pin(Base):
     plugin_id: Mapped[uuid.UUID] = _fk("plugins.id")
     version: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = _ts(default_now=True)
+
+
+class SkillDraft(Base):
+    """A skill saved to a user's inbox (from a chat, the CLI or the UI). Private to its owner until promoted."""
+
+    __tablename__ = "skill_drafts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "name"),
+        CheckConstraint("source IN ('mcp', 'api', 'ui')", name="source"),
+    )
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    name: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(Text)
+    archive: Mapped[bytes] = mapped_column(LargeBinary)  # canonical .skill zip: <name>/SKILL.md + files
+    sha256: Mapped[str] = mapped_column(String(64))
+    size: Mapped[int] = mapped_column(Integer)
+    file_count: Mapped[int] = mapped_column(Integer)
+    source: Mapped[str] = mapped_column(String(20))
+    client_id: Mapped[str | None] = mapped_column(String(500))
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _ts(default_now=True)
+    updated_at: Mapped[datetime] = _ts(default_now=True)
 
 
 # ---------------------------------------------------------------- OAuth

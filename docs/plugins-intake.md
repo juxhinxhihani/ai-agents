@@ -23,3 +23,14 @@ A repo kit, not a skill. It is the implementation behind the `fullstack-quality-
 - All 12 `~/skills` folders are identical to their `.skill` zips; folders were used.
 - brandkit-taste, design-taste-frontend, imagegen-frontend-mobile split into SKILL.md (<300 lines) + `references/` without content changes.
 - Kit migrated with fixes: monorepo-aware gate (no subshell, so failures propagate), review freshness check, 20-word commit rule, pinned MCP packages, OSV no-lockfile pass, shellcheck clean, perf workflow shell injection fixed (input via env + allowlist), actions pinned by SHA. `skills.txt` / `install-skills.sh` dropped.
+
+## `AI-react.zip` (added 2026-10-08)
+
+The agent setup of a React micro-frontend (React 19, single-spa, mounted by a portal shell): `AGENTS.md`, `CLAUDE.md` (imports AGENTS.md), 13 path-scoped `.claude/rules/*.md` and the `brainstorming` skill.
+
+| Item | Goes to | Notes |
+|---|---|---|
+| `AGENTS.md` | `plugins/frontend/skills/react-microfrontend/SKILL.md` | Standards catalog, as its own plugin because it differs from `stack-react` (yup vs zod, TypeScript 4.9, react-router 6.30); micro-frontend repos enable `frontend` instead of `stack-react`. App, client and package names removed: packages are `@company/portal-shell` and `@company/ui-library` placeholders, filled from `package.json` by `/frontend:setup-microfrontend`. The folder table said themes are "keyed by enums" while `themes.md` says "no enums": the table now follows `themes.md`. Styling-library rules (Emotion, `css` prop) removed on request: styles stay in each folder's `styles.ts`. |
+| `.claude/rules/*.md` (13) | `.../react-microfrontend/references/` | Unchanged except names (app, packages) and the styling-library wording. Their `paths` frontmatter is kept, so `/frontend:setup-microfrontend` can copy them back into any micro-frontend repo. Line endings normalized to LF. |
+| `CLAUDE.md` | written by `/frontend:setup-microfrontend` | `@AGENTS.md` only. |
+| `.claude/skills/brainstorming` | `plugins/core/skills/brainstorming` | Generic, so core. obra/superpowers, MIT (LICENSE kept). Visual companion dropped: `start-server.sh` / `stop-server.sh` were placeholders (the proxy blocked the download) and `server.cjs` loads a remote logo. `writing-plans` is not installed, so the plan step falls back to a plan file. `spec-document-reviewer-prompt.md` moved to `references/` and linked from the spec review step. |
