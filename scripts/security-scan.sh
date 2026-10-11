@@ -43,7 +43,8 @@ run trivy-fs 1 D aquasec/trivy:0.67.2 fs --quiet --severity HIGH,CRITICAL --igno
 [ -n "$IMAGE" ] && run trivy-image 1 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.67.2 image --quiet \
   --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
 run hadolint 1 D hadolint/hadolint:v2.14.0 hadolint --failure-threshold error hub/Dockerfile hub/deploy/backup/Dockerfile
-run shellcheck 1 D koalaman/shellcheck:v0.11.0 --severity=error $(cd "$ROOT" && git ls-files '*.sh' | sed 's#^#/src/#')
+SH_FILES=(); while IFS= read -r f; do SH_FILES+=("/src/$f"); done < <(git -C "$ROOT" ls-files '*.sh')
+run shellcheck 1 D koalaman/shellcheck:v0.11.0 --severity=error ${SH_FILES[@]+"${SH_FILES[@]}"}
 run osv-scanner 0 D ghcr.io/google/osv-scanner:v2.2.2 scan source --lockfile=hub/uv.lock
 [ -n "$DAST" ] && run zap-baseline 0 docker run --rm ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$DAST" -I
 
