@@ -1,24 +1,22 @@
 # code-scan
 
-One command for a full repo audit.
+Scan and document a repository. The default output is two Word documents in the API project's `docs/` folder, kept current after every change. Each section states the framework it is based on ("Based on the OSINT Framework ...", "Based on arc42 ...").
 
-```
-/code-scan:scan                 # cwd, standard
-/code-scan:scan ./api --deep --format both
-/code-scan:scan --quick
-```
+| Command | Output |
+|---|---|
+| `/code-scan:scan` | `<App> Security Scan Findings.docx` (restricted) and `<App> Project Documentation.docx` |
+| `/code-scan:technical` | `<App> Technical Documentation.docx`: stack, structure, database, API, authentication flow, integrations, complexity, diagrams |
+| `/code-scan:findings` | `<App> System Findings.docx` (restricted): all gaps, errors and problems with a remediation roadmap |
+| `/code-scan:full` | All documents plus `code-scan-report/` (REPORT.md, findings.json, raw tool output, agent notes) |
 
-## What it does
-1. Recon: stack and attack-surface map.
-2. Runs any installed scanners: semgrep, gitleaks, trufflehog, trivy, checkov, hadolint, bandit, gosec, brakeman, npm/pnpm/yarn/pip/cargo/go/dotnet/bundler audit, osv-scanner. Missing ones are reported as coverage gaps.
-3. Parallel AI agents: `security-auditor`, `logic-reviewer`, `deps-config-auditor`, then `report-verifier` to cut false positives.
-4. Writes `code-scan-report/REPORT.md` (+ `REPORT.html`, `findings.json`).
+Run `/code-scan:scan` again after each merged change: it updates the affected sections and adds a version-history row to both documents.
 
-## Install
-```
-/plugin marketplace add /root/code-scan-marketplace
-/plugin install code-scan@code-scan-marketplace
-```
+## How it works
+1. Recon of stack, entry points, auth, data layer, CI and IaC.
+2. Scanners (`scripts/run-tools.sh`): semgrep, gitleaks (tree and history, redacted), trufflehog, trivy, osv-scanner, checkov, hadolint, language audits incl. `dotnet list package --vulnerable`. Missing tools are listed as coverage gaps.
+3. Passive OSINT (`scripts/osint-passive.sh`): DNS, certificate transparency, GitHub visibility, Wayback, Shodan InternetDB. It never contacts the system's hosts.
+4. Agents: `security-auditor`, `logic-reviewer`, `deps-config-auditor`, `technical-writer`, and `report-verifier` to refute false positives.
+5. Word generation (`scripts/docx/build-docx.sh`): Markdown with `> Based on: <keys> | <note>` lines becomes a Word document with cover, version history, framework table, contents and Mermaid diagrams. 69 frameworks in `scripts/docx/frameworks.json`; templates in `skills/code-scan/references/frameworks.md`.
 
-## Recommended tools
-`pip install semgrep pip-audit bandit` · gitleaks · trivy · osv-scanner · checkov · hadolint
+## Requirements
+Node.js 18+ and npm (the `docx` library is installed once into `~/.code-scan`). Optional: `mmdc` (`npm i -g @mermaid-js/mermaid-cli`) to render diagrams as images. Scanners: `bash scripts/install-tools.sh` installs them into `~/.code-scan`.

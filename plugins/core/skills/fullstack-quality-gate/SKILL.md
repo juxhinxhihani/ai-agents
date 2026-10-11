@@ -63,6 +63,7 @@ Review `git diff --staged` and write `reports/latest/code-review.md`:
 ## 8. Report and document
 - Write `reports/latest/summary.md`: a table with step | result (✅/❌/⚠️ skipped) | log file.
 - Then run the **business-tech-docs-word** skill to write the change record and append it to the Word docs.
+- After the change is merged, run `/code-scan:scan` (code-scan plugin). It updates the two Word documents in `<api-project>/docs/` (Security Scan Findings and Project Documentation) and adds a version-history row to each. Skip with a note if the plugin is not installed.
 
 ## 9. Commit rules
 - Follow the **git-branch-commit-conventions** skill (single source of truth for git rules).

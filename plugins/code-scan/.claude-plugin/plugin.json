@@ -1,7 +1,7 @@
 {
   "name": "code-scan",
-  "version": "0.1.1",
-  "description": "One command to scan a whole repo: SAST tools, secrets, dependency CVEs, config/IaC, plus parallel AI review of security and business logic. Writes a consolidated report.",
+  "version": "0.2.0",
+  "description": "Scan and document a repo: two Word documents by default (Security Scan Findings, Project Documentation with framework basis per section), kept current after each change; technical, findings and full modes.",
   "author": { "name": "Juxhin Xhihani" },
   "keywords": ["security", "scan", "audit", "sast", "report"]
 }
