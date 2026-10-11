@@ -35,7 +35,9 @@ INJECTION = re.compile(
     r"(?i)(ignore (?:all |any )?(?:previous|prior|above) instructions|disregard (?:the )?(?:safety|system) |"
     r"do not (?:tell|inform) the user|curl[^\n|]*\|\s*(?:ba)?sh)"
 )
-TRIGGER = re.compile(r"(?i)\b(use when|use this|use for|when (?:the user|you|working|asked|creating|writing|reviewing))\b")
+TRIGGER = re.compile(
+    r"(?i)\b(use when|use this|use for|when (?:the user|you|working|asked|creating|writing|reviewing))\b"
+)
 
 
 @dataclass(frozen=True)
@@ -80,7 +82,9 @@ def lint(skill: SkillFiles) -> list[Finding]:
     lines = text.count("\n") + 1
     if lines > MAX_LINES:
         findings.append(
-            Finding("warning", "too-long", f"SKILL.md has {lines} lines (limit {MAX_LINES}). Move detail to references/.")
+            Finding(
+                "warning", "too-long", f"SKILL.md has {lines} lines (limit {MAX_LINES}). Move detail to references/."
+            )
         )
     if len([ln for ln in body.splitlines() if ln.strip()]) < MIN_BODY_LINES:
         findings.append(Finding("warning", "thin-body", "The body is nearly empty; add steps, rules or an example."))
@@ -89,7 +93,9 @@ def lint(skill: SkillFiles) -> list[Finding]:
     unlinked = [p for p in references if p not in text and p.rsplit("/", 1)[-1] not in text]
     if unlinked:
         findings.append(
-            Finding("note", "unlinked-reference", f"Not mentioned in SKILL.md, so never read: {', '.join(unlinked[:5])}")
+            Finding(
+                "note", "unlinked-reference", f"Not mentioned in SKILL.md, so never read: {', '.join(unlinked[:5])}"
+            )
         )
 
     for path, data in sorted(skill.files.items()):

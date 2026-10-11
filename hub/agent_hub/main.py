@@ -36,7 +36,19 @@ from agent_hub.security.headers import SecurityHeadersMiddleware
 from agent_hub.security.request_context import RequestContextMiddleware
 from agent_hub.web.deps import LoginRequired, login_redirect_url, render
 from agent_hub.web.routes import auth as auth_routes
-from agent_hub.web.routes import health, inbox, install, pages, search, status, usage, diff, quality, webhooks, whats_new
+from agent_hub.web.routes import (
+    diff,
+    health,
+    inbox,
+    install,
+    pages,
+    quality,
+    search,
+    status,
+    usage,
+    webhooks,
+    whats_new,
+)
 
 log = get_logger(__name__)
 STATIC_DIR = Path(__file__).parent / "web" / "static"
