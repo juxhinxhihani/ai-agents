@@ -6,7 +6,7 @@
 - New commands: `/code-scan:technical` (deep technical document with diagrams, authentication flow and measured complexity), `/code-scan:findings` (all gaps, errors and problems), `/code-scan:full` (everything incl. Markdown, JSON and raw output).
 - Framework basis: every section starts with "Based on <framework>: <how>"; the cover lists all frameworks and their sections. 69 frameworks (`scripts/docx/frameworks.json`), templates per document in `references/frameworks.md`.
 - `scripts/docx/build-docx.sh`: Markdown to Word generator (cover, version history, framework table, contents, tables, code, Mermaid diagrams via mmdc).
-- `scripts/osint-passive.sh`: passive OSINT (DNS, certificate transparency, GitHub visibility, Wayback, Shodan InternetDB) with a review step (`OSINT_HOSTS_ONLY=1`); never contacts the target hosts.
+- `scripts/osint-passive.sh`: passive OSINT (DNS, certificate transparency via crt.sh with Cert Spotter fallback, GitHub visibility, Wayback, Shodan InternetDB) with a review step (`OSINT_HOSTS_ONLY=1`); never contacts the target hosts.
 - New agent `technical-writer`.
 
 ## 0.1.1

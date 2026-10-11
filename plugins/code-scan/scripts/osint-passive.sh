@@ -51,11 +51,21 @@ while read -r apex; do
   done
   sleep 3
   python3 - "$OUT/crtsh-$apex.json" "$apex" >> "$OUT/crtsh.txt" <<'PY'
-import json, sys
-try: d = json.load(open(sys.argv[1]))
-except Exception: print(f"{sys.argv[2]}: crt.sh unavailable"); sys.exit()
-names = sorted({n.strip().lower() for x in d for n in x['name_value'].split('\n')})
-print(f"{sys.argv[2]}: {len(d)} certificates, {len(names)} names: {', '.join(names)}")
+import json, sys, urllib.request
+apex = sys.argv[2]
+try:
+    d = json.load(open(sys.argv[1]))
+    names = sorted({n.strip().lower() for x in d for n in x['name_value'].split('\n')})
+    print(f"{apex}: crt.sh {len(d)} certificates, {len(names)} names: {', '.join(names)}")
+except Exception:
+    # crt.sh is often overloaded; Cert Spotter (SSLMate) serves the same CT logs, unauthenticated with a small quota.
+    try:
+        url = f"https://api.certspotter.com/v1/issuances?domain={apex}&include_subdomains=true&expand=dns_names"
+        d = json.load(urllib.request.urlopen(url, timeout=60))
+        names = sorted({n.lower() for x in d for n in x.get('dns_names', [])})
+        print(f"{apex}: Cert Spotter {len(d)} current issuances, {len(names)} names: {', '.join(names)}")
+    except Exception as e:
+        print(f"{apex}: certificate transparency unavailable (crt.sh and Cert Spotter): {e}")
 PY
 done < "$OUT/apex.txt"
 
