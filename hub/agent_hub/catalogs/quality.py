@@ -51,5 +51,7 @@ def report(storage: Storage, current: list[service.CurrentPlugin], items: list[P
         skill = _skill_files(storage, cur, item)
         if "SKILL.md" not in skill.files:
             continue
-        out.append(SkillReport(cur.catalog.slug, cur.plugin.name, cur.version.version, item.name, skill_lint.lint(skill)))
+        out.append(
+            SkillReport(cur.catalog.slug, cur.plugin.name, cur.version.version, item.name, skill_lint.lint(skill))
+        )
     return sorted(out, key=lambda r: (-r.blockers, -r.warnings, r.catalog, r.plugin, r.name))
