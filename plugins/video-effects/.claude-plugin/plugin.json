@@ -1,0 +1,8 @@
+{
+  "name": "video-effects",
+  "version": "1.1.0",
+  "description": "Nine talking-head video effects (logo orbit, typewriter cut, reel fan, growth chart and more), each as a slash command that builds the effect on top of the user's own clip.",
+  "author": { "name": "Juxhin Xhihani" },
+  "repository": "https://github.com/juxhinxhihani/ai-agents",
+  "keywords": ["video", "reels", "motion-graphics", "talking-head", "hyperframes"]
+}

@@ -4,6 +4,12 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (video plugins)
+- `plugins/video-effects` 1.0.0: nine talking-head effect skills (logo-orbit, claude-beside-me, typewriter-cut, reel-fan, shutter-strike, growth-chart, before-after, pixel-title, all-at-once) with shared pipeline notes.
+- `plugins/hyperframes` 0.8.216: vendored skills from heygen-com/hyperframes (`npx skills add heygen-com/hyperframes`), Apache-2.0, pinned to upstream commit 17ffe47.
+- `plugins/video-effects` 1.1.0: `motion-design-system` skill (MOTION.md build / apply / audit / notes); effects read MOTION.md first.
+- `plugins/design` 1.1.0: `apple-design` skill vendored from emilkowalski/skills (MIT, commit a81dbca).
+
 ### Fixed (stale styles after deploys)
 - CSS, JS and icon URLs carry a content hash (`?v=`), so a deploy is never shown with a cached old stylesheet; the sidebar account area stays visible while scrolling (also a `100vh` fallback for browsers without `dvh`).
 
