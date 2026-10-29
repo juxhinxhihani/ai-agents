@@ -1,0 +1,64 @@
+{
+  "name": "ai-agents",
+  "description": "Agent Hub plugins installed straight from the GitHub repository (the hub remains the main distribution; this marketplace needs no hub login).",
+  "owner": {
+    "name": "Juxhin Xhihani"
+  },
+  "plugins": [
+    {
+      "name": "core",
+      "source": "./plugins/core",
+      "description": "Engineering principles, git rules, quality gate, documentation, observability and performance skills, plus review agents and repo templates."
+    },
+    {
+      "name": "stack-dotnet",
+      "source": "./plugins/stack-dotnet",
+      "description": ".NET 10 standards: Clean Architecture layout, API conventions, EF Core data access, testing with xUnit and Testcontainers, Serilog/OpenTelemetry, analyzers and a buildable API scaffold."
+    },
+    {
+      "name": "stack-react",
+      "source": "./plugins/stack-react",
+      "description": "React + TypeScript standards: feature folders, strict TypeScript, forms with react-hook-form + zod, TanStack Query, accessibility, Vitest/Testing Library/MSW/Playwright, design skills and a Vite app scaffold."
+    },
+    {
+      "name": "stack-sqlserver",
+      "source": "./plugins/stack-sqlserver",
+      "description": "SQL Server standards: schema and naming, safe migrations (EF Core or DbUp), performance (indexes, plans, Query Store), security (least privilege, encryption, auditing) and a sqlfluff config."
+    },
+    {
+      "name": "stack-postgres",
+      "source": "./plugins/stack-postgres",
+      "description": "PostgreSQL standards: snake_case schema with timestamptz and UUIDv7, lock-safe migrations, EXPLAIN-driven performance, roles, RLS, TLS and backups with PITR, plus a sqlfluff config."
+    },
+    {
+      "name": "design",
+      "source": "./plugins/design",
+      "description": "Brand and visual design skills: brand-kit boards and logo systems, premium mobile app screen concepts, Apple-style interface and motion design."
+    },
+    {
+      "name": "code-scan",
+      "source": "./plugins/code-scan",
+      "description": "Scan and document a repo: two Word documents by default (Security Scan Findings, Project Documentation with a framework basis per section), kept current after each change; technical, findings and full modes."
+    },
+    {
+      "name": "video-effects",
+      "source": "./plugins/video-effects",
+      "description": "Nine talking-head video effects (logo orbit, typewriter cut, reel fan, growth chart and more), each as a slash command that builds the effect on top of the user's own clip."
+    },
+    {
+      "name": "hyperframes",
+      "source": "./plugins/hyperframes",
+      "description": "HyperFrames by HeyGen (HTML rendered to video): skills for building, editing and rendering video, the component registry, media sourcing, Figma and Remotion import."
+    },
+    {
+      "name": "ai-engineering",
+      "source": "./plugins/ai-engineering",
+      "description": "Standards for building agentic and LLM features: writing skills, designing agents, MCP servers, prompt evals and LLM app safety, plus skill and agent reviewers."
+    },
+    {
+      "name": "frontend",
+      "source": "./plugins/frontend",
+      "description": "React micro-frontend standards (single-spa apps mounted by a portal shell): folder rules, TypeScript 4.9 and ESLint conventions, en/sq i18n, react-hook-form + yup, TanStack Query, tests, banking security, and a repo setup command. Replaces stack-react in micro-frontend repositories."
+    }
+  ]
+}

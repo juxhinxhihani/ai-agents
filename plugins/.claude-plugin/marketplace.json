@@ -33,12 +33,32 @@
     {
       "name": "design",
       "source": "./design",
-      "description": "Brand and visual design skills: brand-kit boards and logo systems, premium mobile app screen concepts."
+      "description": "Brand and visual design skills: brand-kit boards and logo systems, premium mobile app screen concepts, Apple-style interface and motion design."
     },
     {
       "name": "code-scan",
       "source": "./code-scan",
       "description": "Scan and document a repo: two Word documents by default (Security Scan Findings, Project Documentation with a framework basis per section), kept current after each change; technical, findings and full modes."
+    },
+    {
+      "name": "video-effects",
+      "source": "./video-effects",
+      "description": "Nine talking-head video effects (logo orbit, typewriter cut, reel fan, growth chart and more), each as a slash command that builds the effect on top of the user's own clip."
+    },
+    {
+      "name": "hyperframes",
+      "source": "./hyperframes",
+      "description": "HyperFrames by HeyGen (HTML rendered to video): skills for building, editing and rendering video, the component registry, media sourcing, Figma and Remotion import."
+    },
+    {
+      "name": "ai-engineering",
+      "source": "./ai-engineering",
+      "description": "Standards for building agentic and LLM features: writing skills, designing agents, MCP servers, prompt evals and LLM app safety, plus skill and agent reviewers."
+    },
+    {
+      "name": "frontend",
+      "source": "./frontend",
+      "description": "React micro-frontend standards (single-spa apps mounted by a portal shell): folder rules, TypeScript 4.9 and ESLint conventions, en/sq i18n, react-hook-form + yup, TanStack Query, tests, banking security, and a repo setup command. Replaces stack-react in micro-frontend repositories."
     }
   ]
 }
