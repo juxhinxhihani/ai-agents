@@ -4,6 +4,9 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (GitHub marketplace)
+- Root `.claude-plugin/marketplace.json` (`ai-agents`) so `/plugin marketplace add juxhinxhihani/ai-agents` works without the hub; the dev marketplace now also lists video-effects, hyperframes, frontend and ai-engineering.
+
 ### Added (video plugins)
 - `plugins/video-effects` 1.0.0: nine talking-head effect skills (logo-orbit, claude-beside-me, typewriter-cut, reel-fan, shutter-strike, growth-chart, before-after, pixel-title, all-at-once) with shared pipeline notes.
 - `plugins/hyperframes` 0.8.216: vendored skills from heygen-com/hyperframes (`npx skills add heygen-com/hyperframes`), Apache-2.0, pinned to upstream commit 17ffe47.

@@ -148,6 +148,16 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 | `docs/` | Architecture, ADRs, runbook, threat model, sources, connect guides, change records, screenshots |
 | `DESIGN.md` | UI design system |
 
+## Install straight from GitHub (no hub)
+The repository root has a Claude Code marketplace, `ai-agents`, for machines that can read the private repo but are not signed in to the hub:
+
+```
+/plugin marketplace add juxhinxhihani/ai-agents
+/plugin install video-effects@ai-agents
+```
+
+It lists every folder in `plugins/`; add a new plugin to both `.claude-plugin/marketplace.json` and `plugins/.claude-plugin/marketplace.json`. The hub stays the main route for claude.ai, ChatGPT, API clients and versioned catalogs.
+
 ## Use it from each client
 | Client | Guide |
 |---|---|
