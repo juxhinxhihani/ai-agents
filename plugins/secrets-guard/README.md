@@ -9,6 +9,7 @@ A mod changes Claude Code itself (a pane, a band, a guard before a command) and 
 ## Notes
 
 - `/env` opens the pane. The test files hold fake keys, allow-listed in the repo's `.gitleaks.toml`.
+- Known limits (security review of 2026-10-29, upstream code unchanged): the key pane writes to the `.env` file name the model supplies, with no check that it is a secrets file inside the project, and the read block matches reader commands by argument text, so an indirect read (a script, a glob, command substitution) is not caught. It reduces accidental exposure. It is not a sandbox.
 
 ## What it can do (from `claude plugin validate`)
 

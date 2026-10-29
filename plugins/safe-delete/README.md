@@ -10,6 +10,7 @@ A mod changes Claude Code itself (a pane, a band, a guard before a command) and 
 
 - It catches the delete commands Claude types: `rm`, `rm -r`, `rm -rf`, `find -delete` and `git clean`. It does not catch a delete hidden inside a script Claude runs (such as `bash cleanup.sh`), or a delete you run yourself.
 - macOS and Linux. On Windows it stops the delete and asks you to do it by hand.
+- Known limits (security review of 2026-10-29, upstream code unchanged): the preview runs your `find` arguments with `-delete` swapped for `-print0`, so a `find` that also carries `-exec` would run that action during the preview. Detection strips only `sudo`, `command` and `nice`, so a quoted, escaped or `VAR=x`-prefixed `rm` can slip past. Treat it as a safety net, not a security boundary, and keep backups.
 
 ## What it can do (from `claude plugin validate`)
 

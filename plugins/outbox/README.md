@@ -9,6 +9,7 @@ A mod changes Claude Code itself (a pane, a band, a guard before a command) and 
 ## Notes
 
 - `/outbox` opens the held messages.
+- Known limits (security review of 2026-10-29, upstream code unchanged): a send CLI hidden in a compound command, a `--list` or `--help` placed after a shell control token, or an MCP tool whose name contains `draft` can skip the hold. It catches the plain cases. It is not a hard guarantee that nothing leaves.
 
 ## What it can do (from `claude plugin validate`)
 

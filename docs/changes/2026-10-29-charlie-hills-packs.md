@@ -49,12 +49,15 @@
 | Pattern scan of vendored code for `fetch(`, URLs, `curl`, `child_process`, `$.process.run` | no network calls in the mods; `done-ping`, `safe-delete`, `show-it`, `mod-maker` run local processes through `$.process.run`; reel-editing scripts run ffmpeg/ffprobe and `torch.hub` downloads RobustVideoMatting from GitHub on first use (upstream behaviour) |
 | shellcheck | no new shell scripts (the packs' `validate-skills.sh` were not vendored) |
 | Mod unit tests (`claude-code/testing`) | not run locally; upstream reports 120/120 |
+| plugins-ci on PR #15 | first run passed the validator, checker and shellcheck and found no leaks, then failed only on the gitleaks SARIF artifact upload: the GitHub account's artifact storage quota is exhausted (this repo holds 75 artifacts, about 1 MB). `GITLEAKS_ENABLE_UPLOAD_ARTIFACT=false` added; leak detection and the job summary are unchanged |
 
 ## 4. Security & privacy
 - Mods run TypeScript inside Claude Code and can read files, run local processes and render UI. Each README lists exactly what the validator saw. `mod-maker` reads the user's own session prompts locally for `/mod-audit` and never sends them anywhere. `secrets-guard` blocks reads of `.env` and key files and masks keys in output. `outbox` holds outbound messages until the user presses Send.
 - mod-maker has no licence file upstream: the READMEs say to use it inside the organisation and ask the author before redistributing. The three skill packs are MIT with LICENSE files kept.
 - reel-editing's matting model is GPL-3.0 and is downloaded by the user's torch, not bundled.
 - Provider keys for the social-media skills (`APIFY_API_TOKEN`, `GOOGLE_AI_API_KEY`) stay in the user's environment. The sample content in `voice-builder/references/` is the upstream author's example and is swapped for the user's own.
+
+- Background security review (security-guidance plugin, 2026-10-29) of the vendored mods flagged guard-bypass weaknesses, none introduced here: safe-delete runs the user's `find` argv (minus `-delete`) during its preview, so `-exec` would execute, and its delete detection strips only three wrappers; secrets-guard writes a pasted key to the model-supplied file name without checking it is a project `.env`, and its reader block matches argv text, so indirect reads pass; outbox's hold can be skipped by compound commands, by `--list`/`--help` after a control token, or by MCP tool names containing `draft`. The code stays upstream-identical (the `claude-code/testing` runner is not available here to verify a patch). Each of the three READMEs now says the mod is a safety net, not a security boundary, and the findings go upstream.
 
 ## 5. Observability
 - No change.
@@ -68,3 +71,5 @@
 - Decide whether every mod belongs in the standards catalog or in a separate "mods" catalog once the hub supports more than one.
 - Try one mod from the hub in a real session (install from `agent-hub-standards`, restart, check the band or pane appears).
 - The reel-editing effects engine needs `npm i puppeteer`; document the `PUPPETEER_PATH` setup in the Claude Code connect guide if people trip on it.
+- Report the safe-delete, secrets-guard and outbox findings to charlie947/mod-maker, or patch them here once the mod tests can run locally.
+- The GitHub Actions artifact storage quota is exhausted at account level (not this repo): clean old artifacts in the other repositories or lower their retention, or hub-ci's upload-artifact steps will hit the same wall.

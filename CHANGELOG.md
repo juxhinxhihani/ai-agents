@@ -11,6 +11,9 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 - 13 Claude Code mods vendored unmodified from charlie947/mod-maker (commit 05bb5ec, no upstream licence file), one plugin each with upstream name and version: `mod-maker`, `safe-delete`, `secrets-guard`, `open-loops`, `mission-control`, `brand-theme`, `office`, `outbox`, `plain-reply`, `pre-build-check`, `done-ping`, `sessions-band`, `show-it`. Each README lists the commands, settings and the hooks and calls reported by `claude plugin validate`.
 - Both marketplaces list the 16 new plugins. `.gitleaks.toml` allow-lists the fake keys in the secrets-guard tests. `.gitignore` covers `node_modules/` and the `.claude-plugin/types/` folders Claude Code generates for mods.
 
+### Changed (CI)
+- `plugins-ci`: gitleaks no longer uploads its SARIF artifact (`GITLEAKS_ENABLE_UPLOAD_ARTIFACT=false`). The account's artifact storage quota was exhausted and the upload failed an otherwise clean run. Leaks still fail the job and show in the job summary.
+
 ### Added (GitHub marketplace)
 - Root `.claude-plugin/marketplace.json` (`ai-agents`) so `/plugin marketplace add juxhinxhihani/ai-agents` works without the hub; the dev marketplace now also lists video-effects, hyperframes, frontend and ai-engineering.
 
