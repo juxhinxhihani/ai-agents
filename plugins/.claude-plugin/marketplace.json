@@ -59,6 +59,86 @@
       "name": "frontend",
       "source": "./frontend",
       "description": "React micro-frontend standards (single-spa apps mounted by a portal shell): folder rules, TypeScript 4.9 and ESLint conventions, en/sq i18n, react-hook-form + yup, TanStack Query, tests, banking security, and a repo setup command. Replaces stack-react in micro-frontend repositories."
+    },
+    {
+      "name": "motion-graphics",
+      "source": "./motion-graphics",
+      "description": "Charlie Hills' motion-graphics pack: 15 skills that build launch films, Vox explainers, animated charts, milestone reveals, 3D titles, promos, loop covers and reels as code, on top of a brand.md and MOTION.md from brand-intake. Renders with hyperframes."
+    },
+    {
+      "name": "reel-editing",
+      "source": "./reel-editing",
+      "description": "Charlie Hills' video-editing pack: 21 skills that cut a to-camera recording into a branded motion video for every platform size, plus 20 one-command effects on your own clip (grid dive, portal, cube spin, shatter and more)."
+    },
+    {
+      "name": "social-media",
+      "source": "./social-media",
+      "description": "Charlie Hills' social-media pack: 17 skills for LinkedIn posts, hooks, carousels, infographics, profile rebuilds, newsletter voice, Reel scripts, YouTube thumbnails, pinned comments and an analytics dashboard, all reading your voice files first."
+    },
+    {
+      "name": "brand-theme",
+      "source": "./brand-theme",
+      "description": "Claude Code mod (terminal, 2.1.287+): Dresses Claude Code in your brand: a branded spinner, tool rows and question dialog, plus a band above the prompt with your name, open loops and context used. Colours live in one block you can swap."
+    },
+    {
+      "name": "done-ping",
+      "source": "./done-ping",
+      "description": "Claude Code mod (terminal, 2.1.287+): A desktop notification with a sound when Claude finishes a long answer or may need your OK."
+    },
+    {
+      "name": "mission-control",
+      "source": "./mission-control",
+      "description": "Claude Code mod (terminal, 2.1.287+): A live panel above your prompt: the plan as a stage bar, what Claude is doing in plain English, your asks ticked off, and a sound when it is done."
+    },
+    {
+      "name": "mod-maker",
+      "source": "./mod-maker",
+      "description": "Claude Code mod (terminal, 2.1.287+): Find what you ask Claude again and again, then build a mod that does it for you: /mod-audit, /mod-build, /mod-check and a habit spotter."
+    },
+    {
+      "name": "office",
+      "source": "./office",
+      "description": "Claude Code mod (terminal, 2.1.287+): A pixel-art office in a local web page: every Claude session gets a desk, walks to the filing cabinet when it reads, types when it edits, flies paper planes when it messages, and shows a live Done-by clock."
+    },
+    {
+      "name": "open-loops",
+      "source": "./open-loops",
+      "description": "Claude Code mod (terminal, 2.1.287+): Live pane of every ask you make in a session, ticked only with proof. Ask-splitter: right after you send a prompt, a band shows \"I heard 3 asks\" and numbers each one."
+    },
+    {
+      "name": "outbox",
+      "source": "./outbox",
+      "description": "Claude Code mod (terminal, 2.1.287+): Holds every message Claude tries to send (WhatsApp, email, Slack) until you read it, see who it goes to, and press Send."
+    },
+    {
+      "name": "plain-reply",
+      "source": "./plain-reply",
+      "description": "Claude Code mod (terminal, 2.1.287+): Grades every reply for length, long sentences and jargon, and offers a one-click 'Say it simpler' draft when it goes over your bar."
+    },
+    {
+      "name": "pre-build-check",
+      "source": "./pre-build-check",
+      "description": "Claude Code mod (terminal, 2.1.287+): Before Claude builds anything, it re-reads your own CLAUDE.md rules and keeps a reference's structure without copying its look."
+    },
+    {
+      "name": "safe-delete",
+      "source": "./safe-delete",
+      "description": "Claude Code mod (terminal, 2.1.287+): Claude never deletes a file for good: rm, find -delete and git clean move files to the Bin, with a receipt and /undo-delete."
+    },
+    {
+      "name": "secrets-guard",
+      "source": "./secrets-guard",
+      "description": "Claude Code mod (terminal, 2.1.287+): Stops Claude reading .env and key files, masks API keys in command output, and lets you hand Claude a key through a pane without it ever seeing the value."
+    },
+    {
+      "name": "sessions-band",
+      "source": "./sessions-band",
+      "description": "Claude Code mod (terminal, 2.1.287+): A band above the prompt listing your other open Claude Code sessions, what each one is for, and an Ask button."
+    },
+    {
+      "name": "show-it",
+      "source": "./show-it",
+      "description": "Claude Code mod (terminal, 2.1.287+): Opens the newest page, image or video Claude made at the end of each turn, without stealing focus."
     }
   ]
 }

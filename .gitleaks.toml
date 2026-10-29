@@ -4,7 +4,11 @@ title = "ai-agents gitleaks config"
 useDefault = true
 
 [allowlist]
-description = "Public, write-only analytics client keys in vendored upstream code"
+description = "Public, write-only analytics client keys in vendored upstream code, and the fake keys in the vendored secrets-guard mod tests"
 regexTarget = "match"
 regexes = ['''phc_[A-Za-z0-9]{40,}''']
-paths = ['''plugins/hyperframes/skills/media-use/scripts/lib/telemetry\.mjs''']
+paths = [
+  '''plugins/hyperframes/skills/media-use/scripts/lib/telemetry\.mjs''',
+  '''plugins/secrets-guard/hooks/keys\.test\.ts''',
+  '''plugins/secrets-guard/hooks/secrets-guard\.test\.ts''',
+]

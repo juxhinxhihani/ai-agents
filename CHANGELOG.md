@@ -4,6 +4,13 @@ All notable changes to this repository. Format: [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Added (Charlie Hills packs and Claude Code mods)
+- `plugins/motion-graphics` 1.0.0: 15 motion-graphics skills and the `prompts/` folder vendored from charlie947/motion-graphics-skills (MIT, commit 229022e). Closes the follow-up in the video-plugins change record.
+- `plugins/reel-editing` 1.0.0: 41 video-editing skills (21 editing steps plus 20 one-command effects and their engine) vendored from charlie947/reel-editing-skills (MIT, commit d33f449); the effect skills call the engine at `${CLAUDE_PLUGIN_ROOT}/skills/video-effects`.
+- `plugins/social-media` 1.1.0: 17 LinkedIn, Reels, YouTube, newsletter and analytics skills vendored from charlie947/social-media-skills (MIT, commit 10ca79c); 16 folded descriptions flattened to one line.
+- 13 Claude Code mods vendored unmodified from charlie947/mod-maker (commit 05bb5ec, no upstream licence file), one plugin each with upstream name and version: `mod-maker`, `safe-delete`, `secrets-guard`, `open-loops`, `mission-control`, `brand-theme`, `office`, `outbox`, `plain-reply`, `pre-build-check`, `done-ping`, `sessions-band`, `show-it`. Each README lists the commands, settings and the hooks and calls reported by `claude plugin validate`.
+- Both marketplaces list the 16 new plugins. `.gitleaks.toml` allow-lists the fake keys in the secrets-guard tests. `.gitignore` covers `node_modules/` and the `.claude-plugin/types/` folders Claude Code generates for mods.
+
 ### Added (GitHub marketplace)
 - Root `.claude-plugin/marketplace.json` (`ai-agents`) so `/plugin marketplace add juxhinxhihani/ai-agents` works without the hub; the dev marketplace now also lists video-effects, hyperframes, frontend and ai-engineering.
 
