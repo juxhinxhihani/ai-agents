@@ -1,0 +1,19 @@
+{
+  "name": "motion-graphics",
+  "version": "1.0.0",
+  "description": "Fifteen motion-graphics skills by Charlie Hills, every frame as code: brand intake (brand.md + MOTION.md), motion briefs and prompts, launch and Apple-style films, Vox explainers, animated charts, milestone reveals, 16 effects, 3D title sequences, model showdowns, newsletter promos, loop covers and reel export.",
+  "author": {
+    "name": "Charlie Hills"
+  },
+  "homepage": "https://charliehills.substack.com",
+  "repository": "https://github.com/charlie947/motion-graphics-skills",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "motion-graphics",
+    "animation",
+    "hyperframes",
+    "launch-video",
+    "reels"
+  ]
+}

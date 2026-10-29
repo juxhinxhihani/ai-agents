@@ -1,0 +1,18 @@
+{
+  "name": "reel-editing",
+  "version": "1.0.0",
+  "description": "Edit to-camera videos into branded motion videos with Claude Code, one build for every platform size: 21 editing skills (intake, brand setup, hooks, video types, moves, looks, sound, checks, formats) plus 20 one-command effects on your own clip. By Charlie Hills.",
+  "author": {
+    "name": "Charlie Hills"
+  },
+  "repository": "https://github.com/charlie947/reel-editing-skills",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "reels",
+    "talking-head",
+    "video-editing",
+    "effects",
+    "ffmpeg"
+  ]
+}

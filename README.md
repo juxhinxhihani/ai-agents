@@ -142,7 +142,7 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 | Path | What |
 |---|---|
 | `hub/` | Python service (FastAPI, PostgreSQL, Alembic), CLI (`hub/cli`), installer, deploy files (`hub/deploy`) |
-| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design`, `video-effects` (talking-head video effects, renders with `hyperframes`), `hyperframes` (vendored HeyGen HyperFrames video skills, Apache-2.0), `frontend` (React micro-frontends; use it instead of `stack-react` in single-spa apps) |
+| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design`, `code-scan`, `ai-engineering`, `video-effects` (talking-head video effects, renders with `hyperframes`), `hyperframes` (vendored HeyGen HyperFrames video skills, Apache-2.0), `frontend` (React micro-frontends; use it instead of `stack-react` in single-spa apps), `motion-graphics`, `reel-editing` and `social-media` (Charlie Hills' skill packs, MIT), and 13 Claude Code mods from charlie947/mod-maker, one plugin each (`mod-maker`, `safe-delete`, `secrets-guard`, `open-loops`, `mission-control`, `brand-theme`, `office`, `outbox`, `plain-reply`, `pre-build-check`, `done-ping`, `sessions-band`, `show-it`; terminal only, Claude Code 2.1.287+) |
 | `client-template/` | Template for per-client plugin repos |
 | `scripts/` | publish, plugin checks, new client, local setup migration, Word docs appender |
 | `docs/` | Architecture, ADRs, runbook, threat model, sources, connect guides, change records, screenshots |
