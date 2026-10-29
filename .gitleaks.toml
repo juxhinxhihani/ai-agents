@@ -1,0 +1,10 @@
+title = "ai-agents gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public, write-only analytics client keys in vendored upstream code"
+regexTarget = "match"
+regexes = ['''phc_[A-Za-z0-9]{40,}''']
+paths = ['''plugins/hyperframes/skills/media-use/scripts/lib/telemetry\.mjs''']

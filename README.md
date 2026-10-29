@@ -142,7 +142,7 @@ Full, ordered steps with commands: [docs/runbook.md](docs/runbook.md). Short ver
 | Path | What |
 |---|---|
 | `hub/` | Python service (FastAPI, PostgreSQL, Alembic), CLI (`hub/cli`), installer, deploy files (`hub/deploy`) |
-| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design`, `frontend` (React micro-frontends; use it instead of `stack-react` in single-spa apps) |
+| `plugins/` | Plugin sources: `core`, `stack-dotnet`, `stack-react`, `stack-sqlserver`, `stack-postgres`, `design`, `video-effects` (talking-head video effects, renders with `hyperframes`), `hyperframes` (vendored HeyGen HyperFrames video skills, Apache-2.0), `frontend` (React micro-frontends; use it instead of `stack-react` in single-spa apps) |
 | `client-template/` | Template for per-client plugin repos |
 | `scripts/` | publish, plugin checks, new client, local setup migration, Word docs appender |
 | `docs/` | Architecture, ADRs, runbook, threat model, sources, connect guides, change records, screenshots |

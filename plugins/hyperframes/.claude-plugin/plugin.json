@@ -1,0 +1,10 @@
+{
+  "name": "hyperframes",
+  "version": "0.8.216",
+  "description": "HyperFrames by HeyGen (HTML rendered to video): skills for building, editing and rendering video, the component registry, media sourcing, Figma and Remotion import.",
+  "author": { "name": "HeyGen" },
+  "homepage": "https://hyperframes.heygen.com",
+  "repository": "https://github.com/heygen-com/hyperframes",
+  "license": "Apache-2.0",
+  "keywords": ["video", "hyperframes", "heygen", "motion-graphics"]
+}
